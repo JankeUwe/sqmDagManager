@@ -77,7 +77,10 @@ function Set-damTheme($Control) {
 			$_.BackColor = $c.Surface; $_.ForeColor = $c.Text; $_.FlatStyle = 'Flat'; break
 		}
 		{ $_ -is [System.Windows.Forms.ListBox] } {
-			$_.BackColor = $c.Editor; $_.ForeColor = $c.Text; $_.BorderStyle = 'None'; Set-damDarkScrollBars $_; break
+			$_.BackColor = $c.Editor; $_.ForeColor = $c.Text; $_.BorderStyle = 'None'
+			# Nicht bei CheckedListBox: mit Eintraegen kehrt ShowDialog des Fensters sonst nie zurueck (GUI haengt beim Schliessen)
+			if ($_ -isnot [System.Windows.Forms.CheckedListBox]) { Set-damDarkScrollBars $_ }
+			break
 		}
 		{ $_ -is [System.Windows.Forms.NumericUpDown] } {
 			$_.BackColor = $c.Surface; $_.ForeColor = $c.Text; $_.BorderStyle = 'FixedSingle'; break

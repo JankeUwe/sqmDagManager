@@ -1,6 +1,6 @@
 # sqmDagManager - Handbuch
 
-Stand: 2026-12-05, sqmDagManager 0.1.3.0, benoetigt sqmSQLTool 1.9.251.0 oder neuer.
+Stand: 2026-12-05, sqmDagManager 0.1.4.0, benoetigt sqmSQLTool 1.9.251.0 oder neuer.
 
 ## 1. Zweck
 

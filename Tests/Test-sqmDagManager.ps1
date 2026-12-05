@@ -71,6 +71,17 @@ Assert-Test 'DROP-Skript prueft is_distributed' ($r.Scripts['X1'] -match 'is_dis
 $r = Set-sqmDagDataMovement -SqlInstance 'X1' -DatabaseName 'a', 'b' -Action Resume -ScriptOnly
 Assert-Test 'Resume-Skript fuer zwei Datenbanken' (($r.Scripts['X1'] -split "`n").Count -eq 2 -and $r.Scripts['X1'] -match 'SET HADR RESUME')
 
+# Fenster modal (ShowDialog wie beim Anwender) mit gefuellter Datenbankliste muss sich schliessen lassen.
+# Bis 0.1.3.0 hing es hier (DarkMode_Explorer auf der CheckedListBox). Eigener Prozess, damit ein Haenger
+# den Test nicht blockiert. Nicht mit -WindowStyle Hidden starten: das gilt auch fuer das erste Fenster,
+# das Formular wird dann nie gezeichnet und der Fehler tritt nicht auf.
+$psExe = (Get-Process -Id $PID).Path
+$modalArgs = @('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'Test-damModalClose.ps1'), '-ModuleRoot', $root)
+$modalProc = Start-Process -FilePath $psExe -ArgumentList $modalArgs -PassThru -NoNewWindow
+$null = $modalProc.Handle   # PS 5.1: ohne fruehen Handle-Zugriff bleibt ExitCode leer
+if (-not $modalProc.WaitForExit(60000)) { $modalProc.Kill(); $modalExit = -1 } else { $modalExit = $modalProc.ExitCode }
+Assert-Test 'Fenster modal mit gefuellter Datenbankliste schliessbar (kein Haenger)' ($modalExit -eq 0) "Exit-Code $modalExit"
+
 if (-not $SqlInstanceA -or -not $SqlInstanceB)
 {
 	Write-Host "`nNur offline: $global:damTestPass bestanden, $global:damTestFail fehlgeschlagen." -ForegroundColor Cyan

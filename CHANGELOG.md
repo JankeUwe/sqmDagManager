@@ -1,5 +1,23 @@
 # sqmDagManager - Changelog
 
+## [0.1.4.0] - 2026-12-05
+
+### Behoben
+
+- Das Fenster liess sich nicht mehr schliessen und reagierte nicht mehr, sobald auf dem Reiter
+  Databases Datenbanken in der Liste standen. Ursache war das dunkle Scrollbalken-Design
+  (DarkMode_Explorer) auf der CheckedListBox: mit Eintraegen kehrt ShowDialog nicht zurueck. Es
+  wird dort nicht mehr gesetzt; die Liste hat jetzt helle Scrollbalken. Derselbe Fehler war in
+  sqmOlaBackupBuilder 0.1.1.0 aufgefallen. Die bisherigen GUI-Tests oeffneten das Fenster nicht
+  modal (-PassThru) und konnten ihn daher nicht sehen.
+
+### Intern
+
+- Neuer Offline-Test (Tests\Test-damModalClose.ps1, aufgerufen von Test-sqmDagManager.ps1): oeffnet
+  das Fenster modal wie beim Anwender, fuellt die Datenbankliste und schliesst es wieder, in einem
+  eigenen Prozess mit Waechter. Schlaegt ohne die Korrektur fehl (Exit-Code 3), besteht mit ihr unter
+  Windows PowerShell 5.1 und PowerShell 7.
+
 ## [0.1.3.0] - 2026-12-05
 
 ### Geaendert
