@@ -318,11 +318,11 @@ if ($Gui)
 	Save-GuiShot 1 'sqmDagManager-einrichten.png'
 	$ui.SetupDagName.Text = 'bad]name'
 	& $mod { Invoke-damCreateDag }
-	Assert-Test 'Ungueltiger DAG-Name wird vor dem Start abgefangen' (-not $ui.Busy -and $ui.Log.Text -match 'Unzulaessige Zeichen')
+	Assert-Test 'Ungueltiger DAG-Name wird vor dem Start abgefangen' (-not $ui.Busy -and $ui.Log.Text -match 'Invalid characters')
 	$ui.SetupDagName.Text = $dag
 	$ui.DryRun.Checked = $true
 	& $mod { Invoke-damCreateDag }; Wait-GuiIdle | Out-Null
-	Assert-Test 'Trockenlauf legt nichts an' (-not (Get-DagEntry $SqlInstanceA) -and $ui.Log.Text -match 'Trockenlauf, nichts geaendert')
+	Assert-Test 'Trockenlauf legt nichts an' (-not (Get-DagEntry $SqlInstanceA) -and $ui.Log.Text -match 'dry run, nothing changed')
 	$ui.DryRun.Checked = $false
 	& $mod { Invoke-damCreateDag }; Wait-GuiIdle | Out-Null
 	Assert-Test 'Distributed AG ueber die GUI angelegt' ([bool](Get-DagEntry $SqlInstanceA)) ($ui.Log.Text -split "`n" | Select-Object -Last 5)
@@ -331,6 +331,13 @@ if ($Gui)
 	Assert-Test 'Auswahl zeigt die neue DAG, Kontext A=Primary B=Forwarder' ($ok -and $ui.DagCombo.SelectedItem -eq $dag -and $ui.Ctx.PrimarySide -eq 'A' -and $ui.Ctx.ForwarderSide -eq 'B')
 	Assert-Test 'Uebersicht: Mitglieder- und Datenbanktabelle gefuellt' ($ui.GridMembers.Rows.Count -ge 3 -and $ui.GridDbs.Rows.Count -ge 2)
 	Assert-Test 'Zusammenfassung nennt Richtung' ($ui.Summary.Text -match "Primary A: $AgA" -and $ui.Summary.Text -match "Forwarder B: $AgB")
+	# Oberflaeche durchgehend en-US: keine deutschen Texte in Reitern, Beschriftungen, Knoepfen, Spaltenkoepfen und Hinweisen
+	$germanPattern = '(?i)\b(und|nicht|der|die|das|auf|fuer|ueber|bitte|seite|datenbank\w*|pruef\w*|aender\w*|anlegen|entfernen|verbinden|aktualisieren|keine?|wird|ausfuehren|trockenlauf|protokoll|zustand|verzoegerung|unterbrochen)\b'
+	$uiTexts = New-Object System.Collections.Generic.List[string]
+	$collectTexts = { param ($c) if ($c.Text -and $c -isnot [System.Windows.Forms.RichTextBox]) { $uiTexts.Add([string]$c.Text) }; if ($c -is [System.Windows.Forms.DataGridView]) { foreach ($col in $c.Columns) { $uiTexts.Add([string]$col.HeaderText) } }; foreach ($k in $c.Controls) { & $collectTexts $k } }
+	& $collectTexts $ui.Form
+	$germanHits = @($uiTexts | Where-Object { $_ -match $germanPattern -and $_ -notmatch '^(-- |CREATE |ALTER )' })
+	Assert-Test 'Oberflaeche en-US (keine deutschen Texte)' ($germanHits.Count -eq 0) ($germanHits -join ' | ')
 
 	# Datenbanken
 	Assert-Test 'DagDb2 wird zum Aufnehmen angeboten' (@($ui.DbList.Items | Where-Object { $_ -like 'DagDb2 *' }).Count -eq 1)
@@ -359,7 +366,7 @@ if ($Gui)
 	# Wartung: Skriptvorschau
 	$ui.MaintAvail.SelectedItem = 'SynchronousCommit'
 	& $mod { Invoke-damMaintMode -ScriptOnly }; Wait-GuiIdle | Out-Null
-	Assert-Test 'Wartung: T-SQL fuer beide Seiten' ($ui.MaintScript.Text -match "auf $([regex]::Escape($SqlInstanceA))" -and $ui.MaintScript.Text -match "auf $([regex]::Escape($SqlInstanceB))" -and $ui.MaintScript.Text -match 'SYNCHRONOUS_COMMIT')
+	Assert-Test 'Wartung: T-SQL fuer beide Seiten' ($ui.MaintScript.Text -match "on $([regex]::Escape($SqlInstanceA))" -and $ui.MaintScript.Text -match "on $([regex]::Escape($SqlInstanceB))" -and $ui.MaintScript.Text -match 'SYNCHRONOUS_COMMIT')
 	Save-GuiShot 5 'sqmDagManager-wartung.png'
 
 	# Failover ueber die GUI
@@ -376,7 +383,7 @@ if ($Gui)
 	}
 	else
 	{
-		Assert-Test 'Failover ueber die GUI: Labor-Abbruch korrekt gemeldet, A bleibt Primary' ($ui.Ctx.PrimarySide -eq 'A' -and $ui.Log.Text -match 'SYNCHRONIZED' -and $ui.Log.Text -match 'FEHLGESCHLAGEN')
+		Assert-Test 'Failover ueber die GUI: Labor-Abbruch korrekt gemeldet, A bleibt Primary' ($ui.Ctx.PrimarySide -eq 'A' -and $ui.Log.Text -match 'SYNCHRONIZED' -and $ui.Log.Text -match 'FAILED')
 		Assert-Test 'Aktionsknoepfe nach dem Fehler wieder frei' ($ui.BtnFailover.Enabled -and -not $ui.Busy)
 	}
 
@@ -384,12 +391,18 @@ if ($Gui)
 	Assert-Test 'Listener-Richtung aus der DAG vorbelegt' ($ui.LsnFrom.SelectedItem -eq "A: $AgA" -and $ui.LsnTo.SelectedItem -eq "B: $AgB")
 	$ui.LsnName.Text = ''
 	& $mod { Invoke-damListener -Mode Prep }
-	Assert-Test 'Listener ohne Namen abgelehnt' (-not $ui.Busy -and $ui.Log.Text -match 'Listener-Name: Pflichtfeld')
+	Assert-Test 'Listener ohne Namen abgelehnt' (-not $ui.Busy -and $ui.Log.Text -match 'Listener name: Required')
 	Save-GuiShot 4 'sqmDagManager-listener.png'
 
 	# Berichte
 	& $mod { Invoke-damHealthReport }; Wait-GuiIdle | Out-Null
 	Assert-Test 'Health-Report fuer beide Seiten' ($ui.ReportText.Text -match [regex]::Escape($SqlInstanceA) -and $ui.ReportText.Text -match 'HTML')
+	# Protokoll: eigene Zeilen (nicht eingerueckt) muessen englisch sein; eingerueckte Zeilen sind Schrittmeldungen von sqmSQLTool
+	# Rohtext aus sqmSQLTool (nach 'ERROR in ...:', 'FAILED:', 'failed.' usw.) wird durchgereicht und hier ausgeblendet
+	$logHits = @($ui.Log.Lines | Where-Object { $_ -match '^\d\d:\d\d:\d\d  \S' } |
+			ForEach-Object { $_ -replace "(ERROR in '[^']*'|FAILED|finished|not readable|Could not read the status|Processing the result of '[^']*' failed): .*$", '$1' } |
+			Where-Object { $_ -match $germanPattern })
+	Assert-Test 'Protokoll en-US (eigene Meldungen)' ($logHits.Count -eq 0) ($logHits -join ' | ')
 	Save-GuiShot 6 'sqmDagManager-berichte.png'
 
 	# Entfernen ueber die GUI

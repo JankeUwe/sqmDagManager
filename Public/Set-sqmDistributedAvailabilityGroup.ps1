@@ -2,40 +2,40 @@
 {
 	<#
 	.SYNOPSIS
-	    Aendert Verfuegbarkeits- und Seeding-Modus einer Distributed AG auf beiden Seiten.
+	    Changes the availability and seeding mode of a Distributed AG on both sides.
 
 	.DESCRIPTION
-	    Baut ALTER AVAILABILITY GROUP [dag] MODIFY AVAILABILITY GROUP ON ... fuer beide Mitglieds-AGs
-	    und fuehrt es auf dem globalen Primary und (falls angegeben) auf dem Forwarder aus - Microsoft
-	    verlangt die Aenderung auf beiden Seiten. Die Mitglieds-AGs werden aus den Metadaten der
-	    Distributed AG gelesen, eine normale AG wird abgelehnt.
-	    Bei SeedingMode Automatic wird auf der Partnerseite zusaetzlich GRANT CREATE ANY DATABASE
-	    fuer die dortige AG gesetzt.
-	    -ScriptOnly liefert nur das T-SQL je Instanz, ohne etwas zu aendern.
+	    Builds ALTER AVAILABILITY GROUP [dag] MODIFY AVAILABILITY GROUP ON ... for both member AGs
+	    and runs it on the global primary and, if given, on the forwarder; Microsoft requires the
+	    change on both sides. The member AGs are read from the Distributed AG metadata; a regular
+	    AG is rejected.
+	    With SeedingMode Automatic, GRANT CREATE ANY DATABASE is also set for the AG on the
+	    partner side.
+	    -ScriptOnly returns only the T-SQL per instance without changing anything.
 
 	.PARAMETER SqlInstance
-	    Eine Instanz, auf der die Distributed AG existiert (typisch der globale Primary).
+	    An instance on which the Distributed AG exists (typically the global primary).
 
 	.PARAMETER PartnerInstance
-	    Instanz der Gegenseite (Forwarder bzw. globaler Primary). Ohne Angabe wird nur SqlInstance geaendert.
+	    Instance of the other side (forwarder or global primary). If omitted, only SqlInstance is changed.
 
 	.PARAMETER DistributedAgName
-	    Name der Distributed AG.
+	    Name of the Distributed AG.
 
 	.PARAMETER AvailabilityMode
-	    SynchronousCommit oder AsynchronousCommit (fuer beide Mitglieder). Ohne Angabe unveraendert.
+	    SynchronousCommit or AsynchronousCommit (for both members). Unchanged if omitted.
 
 	.PARAMETER SeedingMode
-	    Automatic oder Manual (fuer beide Mitglieder). Ohne Angabe unveraendert.
+	    Automatic or Manual (for both members). Unchanged if omitted.
 
 	.PARAMETER ScriptOnly
-	    Nur das T-SQL zurueckgeben.
+	    Return only the T-SQL.
 
 	.EXAMPLE
 	    Set-sqmDistributedAvailabilityGroup -SqlInstance SQLC1N1 -PartnerInstance SQLC2N1 -DistributedAgName DAG_Migration -AvailabilityMode SynchronousCommit
 
 	.NOTES
-	    Teil von sqmDagManager.
+	    Part of sqmDagManager.
 	#>
 	[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
 	[OutputType([PSCustomObject])]
@@ -59,7 +59,7 @@
 	Initialize-damDependency
 	try
 	{
-		if (-not $AvailabilityMode -and -not $SeedingMode) { throw 'Weder AvailabilityMode noch SeedingMode angegeben - nichts zu aendern.' }
+		if (-not $AvailabilityMode -and -not $SeedingMode) { throw 'Neither AvailabilityMode nor SeedingMode given, nothing to change.' }
 		$cp = Get-damConnParam -SqlInstance $SqlInstance -SqlCredential $SqlCredential
 		$members = @(Invoke-DbaQuery @cp -SqlParameters @{ n = $DistributedAgName } -Query @"
 SELECT ar.replica_server_name AS MemberAg, CAST(ISNULL(ars.is_local, 0) AS int) AS IsLocal
@@ -68,7 +68,7 @@ JOIN sys.availability_replicas ar ON ar.group_id = ag.group_id
 LEFT JOIN sys.dm_hadr_availability_replica_states ars ON ars.replica_id = ar.replica_id
 WHERE ag.name = @n AND ag.is_distributed = 1
 "@)
-		if ($members.Count -ne 2) { throw "Distributed AG [$DistributedAgName] auf [$SqlInstance] nicht gefunden oder unvollstaendig ($($members.Count) Mitglieder)." }
+		if ($members.Count -ne 2) { throw "Distributed AG [$DistributedAgName] on [$SqlInstance] not found or incomplete ($($members.Count) members)." }
 
 		$opts = @()
 		if ($AvailabilityMode) { $opts += 'AVAILABILITY_MODE = ' + $(if ($AvailabilityMode -eq 'SynchronousCommit') { 'SYNCHRONOUS_COMMIT' } else { 'ASYNCHRONOUS_COMMIT' }) }
@@ -95,7 +95,7 @@ WHERE ag.name = @n AND ag.is_distributed = 1
 		{
 			return [PSCustomObject]@{ Status = 'SCRIPT'; DistributedAgName = $DistributedAgName; Scripts = $scripts; Steps = $steps }
 		}
-		if (-not $PSCmdlet.ShouldProcess("$DistributedAgName ($($scripts.Keys -join ', '))", "Distributed AG aendern: $optText"))
+		if (-not $PSCmdlet.ShouldProcess("$DistributedAgName ($($scripts.Keys -join ', '))", "Change Distributed AG: $optText"))
 		{
 			return [PSCustomObject]@{ Status = 'WHATIF'; DistributedAgName = $DistributedAgName; Scripts = $scripts; Steps = $steps }
 		}
@@ -103,14 +103,14 @@ WHERE ag.name = @n AND ag.is_distributed = 1
 		{
 			$icp = Get-damConnParam -SqlInstance $inst -SqlCredential $SqlCredential
 			Invoke-DbaQuery @icp -Query $scripts[$inst] | Out-Null
-			& $note "Aenderung auf $inst" 'OK' $optText
+			& $note "Change on $inst" 'OK' $optText
 		}
 		return [PSCustomObject]@{ Status = 'SUCCESS'; DistributedAgName = $DistributedAgName; Scripts = $scripts; Steps = $steps }
 	}
 	catch
 	{
-		$msg = "Aendern der Distributed AG [$DistributedAgName] fehlgeschlagen: $($_.Exception.Message)"
-		if ($steps.Count -gt 0) { $msg += ' Achtung: Die Aenderung wurde nur teilweise ausgefuehrt, beide Seiten pruefen.' }
+		$msg = "Changing the Distributed AG [$DistributedAgName] failed: $($_.Exception.Message)"
+		if ($steps.Count -gt 0) { $msg += ' Warning: the change was applied only partly, check both sides.' }
 		if ($EnableException) { throw $msg }
 		Write-Warning $msg
 		return [PSCustomObject]@{ Status = 'FAILED'; DistributedAgName = $DistributedAgName; Error = $msg; Steps = $steps }

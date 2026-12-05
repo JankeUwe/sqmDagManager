@@ -2,30 +2,30 @@
 {
 	<#
 	.SYNOPSIS
-	    Liest den kompletten Distributed-AG-Zustand einer Instanz in einem Aufruf (nur lesend).
+	    Reads the complete Distributed AG state of an instance in one call (read-only).
 
 	.DESCRIPTION
-	    Liefert ein Objekt mit:
-	    - Server: Version, Edition, HADR aktiv, sysadmin, Endpoint (Name, Port, Zustand)
-	    - AvailabilityGroups: normale AGs mit lokaler Rolle, Datenbanken und Listenern
-	    - DistributedAgs: je Distributed AG die beiden Mitglieds-AGs (Rolle, Modus, Seeding, URL,
-	      Verbindungs- und Synchronisationszustand) und die globale Rolle dieser Instanz
-	      (PRIMARY = globaler Primary, SECONDARY = Forwarder)
-	    - Databases: Replikationszustand je Datenbank und Mitglied, inkl. Queues und Verzoegerung
-	    - Seeding: laufendes/letztes automatisches Seeding mit Fortschritt
-	    Die Abfrage ist reine Metadaten-/DMV-Lektuere und belastet den Server nicht.
+	    Returns an object with:
+	    - Server: version, edition, HADR enabled, sysadmin, endpoint (name, port, state)
+	    - AvailabilityGroups: regular AGs with local role, databases and listeners
+	    - DistributedAgs: per Distributed AG the two member AGs (role, mode, seeding, URL,
+	      connection and synchronization state) and the global role of this instance
+	      (PRIMARY = global primary, SECONDARY = forwarder)
+	    - Databases: replication state per database and member, including queues and lag
+	    - Seeding: running or last automatic seeding with progress
+	    The query reads only metadata and DMVs and puts no load on the server.
 
 	.PARAMETER SqlInstance
-	    Instanz (globaler Primary oder Forwarder).
+	    Instance (global primary or forwarder).
 
 	.PARAMETER SqlCredential
-	    SQL-Anmeldung; ohne Angabe Windows-Authentifizierung.
+	    SQL authentication; Windows authentication if omitted.
 
 	.EXAMPLE
 	    Get-sqmDagStatus -SqlInstance SQLC1N1 | Select-Object -ExpandProperty DistributedAgs
 
 	.NOTES
-	    Teil von sqmDagManager. Aktionen (Anlegen, Failover, Listener) kommen aus sqmSQLTool.
+	    Part of sqmDagManager. Actions (create, failover, listener) come from sqmSQLTool.
 	#>
 	[CmdletBinding()]
 	[OutputType([PSCustomObject])]
@@ -118,7 +118,7 @@ FROM sys.dm_hadr_physical_seeding_stats s
 ORDER BY s.start_time_utc DESC
 "@)
 		}
-		catch { Write-Verbose "physical_seeding_stats nicht lesbar: $($_.Exception.Message)" }
+		catch { Write-Verbose "physical_seeding_stats not readable: $($_.Exception.Message)" }
 	}
 
 	# Benutzerdatenbanken mit AG-Zugehoerigkeit (fuer die Auswahl "Datenbank hinzufuegen")

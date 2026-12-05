@@ -2,30 +2,30 @@
 {
 	<#
 	.SYNOPSIS
-	    Entfernt eine Distributed AG (DROP AVAILABILITY GROUP) auf einer oder beiden Seiten.
+	    Removes a Distributed AG (DROP AVAILABILITY GROUP) on one or both sides.
 
 	.DESCRIPTION
-	    Prueft vor jedem DROP, dass der Name auf der jeweiligen Instanz wirklich eine Distributed AG ist
-	    (is_distributed = 1) - eine normale AG wird nie entfernt. Die Mitglieds-AGs und ihre Datenbanken
-	    bleiben unberuehrt. Auf dem ehemaligen Forwarder bleiben die Datenbanken danach im Zustand
-	    RESTORING/NOT SYNCHRONIZING in dessen AG und muessen bewusst weiterbehandelt werden
-	    (z. B. RESTORE ... WITH RECOVERY oder aus der AG entfernen).
-	    Empfohlene Reihenfolge laut Microsoft: zuerst auf dem globalen Primary, dann auf dem Forwarder.
+	    Before each DROP it checks that the name on that instance really is a Distributed AG
+	    (is_distributed = 1); a regular AG is never removed. The member AGs and their databases
+	    stay untouched. On the former forwarder the databases then stay RESTORING/NOT SYNCHRONIZING
+	    in its AG and need a deliberate next step (for example RESTORE ... WITH RECOVERY or
+	    removing them from the AG).
+	    Order recommended by Microsoft: first on the global primary, then on the forwarder.
 
 	.PARAMETER SqlInstance
-	    Instanzen, auf denen die Distributed AG entfernt wird (in dieser Reihenfolge).
+	    Instances on which the Distributed AG is removed (in this order).
 
 	.PARAMETER DistributedAgName
-	    Name der Distributed AG.
+	    Name of the Distributed AG.
 
 	.PARAMETER ScriptOnly
-	    Nur das T-SQL je Instanz zurueckgeben.
+	    Return only the T-SQL per instance.
 
 	.EXAMPLE
 	    Remove-sqmDistributedAvailabilityGroup -SqlInstance SQLC1N1, SQLC2N1 -DistributedAgName DAG_Migration -WhatIf
 
 	.NOTES
-	    Teil von sqmDagManager.
+	    Part of sqmDagManager.
 	#>
 	[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
 	[OutputType([PSCustomObject])]
@@ -55,26 +55,26 @@ IF EXISTS (SELECT 1 FROM sys.availability_groups WHERE name = $(ConvertTo-damSql
 			$kind = Invoke-DbaQuery @cp -SqlParameters @{ n = $DistributedAgName } -Query 'SELECT CAST(is_distributed AS int) AS IsDistributed FROM sys.availability_groups WHERE name = @n' | Select-Object -First 1
 			if (-not $kind)
 			{
-				$steps.Add([PSCustomObject]@{ Step = "DROP auf $inst"; Status = 'SKIPPED'; Details = 'nicht vorhanden' })
-				Write-Information -MessageData ([PSCustomObject]@{ Step = "DROP auf $inst"; Status = 'SKIPPED' }) -Tags 'sqmStep'
+				$steps.Add([PSCustomObject]@{ Step = "DROP on $inst"; Status = 'SKIPPED'; Details = 'not present' })
+				Write-Information -MessageData ([PSCustomObject]@{ Step = "DROP on $inst"; Status = 'SKIPPED' }) -Tags 'sqmStep'
 				continue
 			}
-			if ($kind.IsDistributed -ne 1) { throw "[$DistributedAgName] auf [$inst] ist eine normale AG, keine Distributed AG. Abbruch, es wird nichts entfernt." }
-			if (-not $PSCmdlet.ShouldProcess("$DistributedAgName auf $inst", 'Distributed AG entfernen (DROP AVAILABILITY GROUP)'))
+			if ($kind.IsDistributed -ne 1) { throw "[$DistributedAgName] on [$inst] is a regular AG, not a Distributed AG. Aborted, nothing is removed." }
+			if (-not $PSCmdlet.ShouldProcess("$DistributedAgName on $inst", 'Remove Distributed AG (DROP AVAILABILITY GROUP)'))
 			{
-				$steps.Add([PSCustomObject]@{ Step = "DROP auf $inst"; Status = 'WHATIF'; Details = '' })
+				$steps.Add([PSCustomObject]@{ Step = "DROP on $inst"; Status = 'WHATIF'; Details = '' })
 				continue
 			}
 			Invoke-DbaQuery @cp -Query $drop | Out-Null
-			$steps.Add([PSCustomObject]@{ Step = "DROP auf $inst"; Status = 'OK'; Details = '' })
-			Write-Information -MessageData ([PSCustomObject]@{ Step = "DROP auf $inst"; Status = 'OK' }) -Tags 'sqmStep'
+			$steps.Add([PSCustomObject]@{ Step = "DROP on $inst"; Status = 'OK'; Details = '' })
+			Write-Information -MessageData ([PSCustomObject]@{ Step = "DROP on $inst"; Status = 'OK' }) -Tags 'sqmStep'
 		}
 		$st = if (@($steps | Where-Object Status -EQ 'WHATIF').Count -gt 0) { 'WHATIF' } else { 'SUCCESS' }
 		return [PSCustomObject]@{ Status = $st; DistributedAgName = $DistributedAgName; Scripts = $scripts; Steps = $steps }
 	}
 	catch
 	{
-		$msg = "Entfernen der Distributed AG [$DistributedAgName] fehlgeschlagen: $($_.Exception.Message)"
+		$msg = "Removing the Distributed AG [$DistributedAgName] failed: $($_.Exception.Message)"
 		if ($EnableException) { throw $msg }
 		Write-Warning $msg
 		return [PSCustomObject]@{ Status = 'FAILED'; DistributedAgName = $DistributedAgName; Error = $msg; Steps = $steps }

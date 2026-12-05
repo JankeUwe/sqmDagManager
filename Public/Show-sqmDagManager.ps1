@@ -2,39 +2,39 @@
 {
 	<#
 	.SYNOPSIS
-	    Startet die GUI fuer alle Vorgaenge rund um Distributed AlwaysOn Availability Groups.
+	    Starts the GUI for all Distributed Always On Availability Group tasks.
 
 	.DESCRIPTION
-	    Eine Konsole statt eines Assistenten: zwei Seiten (A/B) verbinden, die Distributed AG waehlen,
-	    dann je Reiter:
-	    - Uebersicht: Mitglieds-AGs, Datenbanken, Queues, Verzoegerung, Seeding (mit Auto-Aktualisierung)
-	    - Einrichten: Voraussetzungen pruefen, T-SQL-Vorschau, Distributed AG anlegen
-	    - Datenbanken: Datenbanken aufnehmen, Datenbewegung unterbrechen/fortsetzen
-	    - Failover: Bereitschaft, geplanter Failover/Rollback ohne Datenverlust, Modus zuruecksetzen
-	    - Listener: Listener sichern/entfernen, verschieben, auf der neuen AG registrieren
-	    - Wartung: Verfuegbarkeits-/Seeding-Modus aendern, Distributed AG entfernen
-	    - Berichte: Health-Report, Failover-Historie, Status-Export
-	    Die Aktionen kommen aus sqmSQLTool (New-/Add-/Invoke-/Complete-...) und laufen im Hintergrund;
-	    jede aendernde Aktion wird vorher bestaetigt, kritische nur nach Eingabe des DAG-Namens.
-	    "Trockenlauf" reicht -WhatIf an alle Funktionen durch.
+	    One console instead of a wizard: connect two sides (A/B), select the Distributed AG,
+	    then use the tabs:
+	    - Overview: member AGs, databases, queues, lag, seeding (with auto refresh)
+	    - Setup: check prerequisites, T-SQL preview, create the Distributed AG
+	    - Databases: add databases, suspend or resume data movement
+	    - Failover: readiness, planned failover/rollback without data loss, reset the mode
+	    - Listener: save/remove, move, register the listener on the new AG
+	    - Maintenance: change availability/seeding mode, remove the Distributed AG
+	    - Reports: health report, failover history, status export
+	    The actions come from sqmSQLTool (New-/Add-/Invoke-/Complete-...) and run in the background;
+	    every changing action is confirmed first, critical ones only after typing the DAG name.
+	    "Dry run" passes -WhatIf to all functions.
 
 	.PARAMETER SideA
-	    Vorbelegung Seite A (z. B. globaler Primary / alter Cluster).
+	    Prefill for side A (for example the global primary / old cluster).
 
 	.PARAMETER SideB
-	    Vorbelegung Seite B (z. B. Forwarder / neuer Cluster).
+	    Prefill for side B (for example the forwarder / new cluster).
 
 	.PARAMETER SqmSQLToolPath
-	    Pfad zu sqmSQLTool.psd1 oder dessen Ordner, falls nicht die installierte Version verwendet werden soll.
+	    Path to sqmSQLTool.psd1 or its folder, if the installed version should not be used.
 
 	.PARAMETER PassThru
-	    Formular nicht modal anzeigen und den GUI-Zustand zurueckgeben (fuer Tests).
+	    Show the form non-modal and return the GUI state (for tests).
 
 	.EXAMPLE
 	    Show-sqmDagManager -SideA SQLC1N1 -SideB SQLC2N1
 
 	.NOTES
-	    Teil von sqmDagManager. Benoetigt sqmSQLTool ab 1.9.228.0.
+	    Part of sqmDagManager. Requires sqmSQLTool 1.9.250.0 or newer.
 	#>
 	[CmdletBinding()]
 	param (
@@ -74,50 +74,50 @@
 	# ------------------------------------------------------------------ Kopfleiste
 	$top = New-Object System.Windows.Forms.Panel
 	$top.Dock = 'Top'; $top.Height = 78
-	$top.Controls.Add((New-damLabel -Text 'Seite A' -X 10 -Y 10 -W 50))
+	$top.Controls.Add((New-damLabel -Text 'Side A' -X 10 -Y 10 -W 50))
 	$ui.SideA = New-damTextBox -X 62 -Y 10 -W 190 -Text $SideA
 	$top.Controls.Add($ui.SideA)
-	$btnSwap = New-damButton -Text 'Tauschen' -X 258 -Y 8 -W 72 -H 26
+	$btnSwap = New-damButton -Text 'Swap' -X 258 -Y 8 -W 72 -H 26
 	$top.Controls.Add($btnSwap)
-	$top.Controls.Add((New-damLabel -Text 'Seite B' -X 338 -Y 10 -W 50))
+	$top.Controls.Add((New-damLabel -Text 'Side B' -X 338 -Y 10 -W 50))
 	$ui.SideB = New-damTextBox -X 390 -Y 10 -W 190 -Text $SideB
 	$top.Controls.Add($ui.SideB)
-	$ui.Auth = New-damCombo -X 594 -Y 10 -W 150 -Items @('Windows-Anmeldung', 'SQL-Anmeldung')
+	$ui.Auth = New-damCombo -X 594 -Y 10 -W 150 -Items @('Windows authentication', 'SQL authentication')
 	$top.Controls.Add($ui.Auth)
-	$top.Controls.Add((New-damLabel -Text 'Benutzer' -X 752 -Y 10 -W 58))
+	$top.Controls.Add((New-damLabel -Text 'User' -X 752 -Y 10 -W 58))
 	$ui.User = New-damTextBox -X 810 -Y 10 -W 120 -Text ([string]$cfg.User)
 	$top.Controls.Add($ui.User)
-	$top.Controls.Add((New-damLabel -Text 'Kennwort' -X 936 -Y 10 -W 60))
+	$top.Controls.Add((New-damLabel -Text 'Password' -X 936 -Y 10 -W 60))
 	$ui.Password = New-damTextBox -X 998 -Y 10 -W 120 -Password
 	$top.Controls.Add($ui.Password)
-	$btnConnect = New-damButton -Text 'Verbinden / Aktualisieren' -X 1128 -Y 8 -W 166 -H 26 -Primary
+	$btnConnect = New-damButton -Text 'Connect / Refresh' -X 1128 -Y 8 -W 166 -H 26 -Primary
 	$top.Controls.Add($btnConnect)
 	if ($cfg.Auth -eq 1) { $ui.Auth.SelectedIndex = 1 }
 
 	$top.Controls.Add((New-damLabel -Text 'Distributed AG' -X 10 -Y 44 -W 92))
 	$ui.DagCombo = New-damCombo -X 104 -Y 44 -W 226
 	$top.Controls.Add($ui.DagCombo)
-	$ui.Summary = New-damLabel -Text 'Noch nicht verbunden.' -X 338 -Y 44 -W 640 -H 22
+	$ui.Summary = New-damLabel -Text 'Not connected yet.' -X 338 -Y 44 -W 640 -H 22
 	$ui.Summary.AutoEllipsis = $true   # einzeilig; der volle Text steht im Tooltip
 	$top.Controls.Add($ui.Summary)
-	$top.Controls.Add((New-damLabel -Text 'Aktualisieren' -X 986 -Y 44 -W 80))
-	$ui.AutoRefresh = New-damCombo -X 1066 -Y 44 -W 80 -Items @('aus', '5 s', '15 s', '60 s')
+	$top.Controls.Add((New-damLabel -Text 'Auto refresh' -X 986 -Y 44 -W 80))
+	$ui.AutoRefresh = New-damCombo -X 1066 -Y 44 -W 80 -Items @('off', '5 s', '15 s', '60 s')
 	$top.Controls.Add($ui.AutoRefresh)
 	$ui.DryRun = New-Object System.Windows.Forms.CheckBox
-	$ui.DryRun.Text = 'Trockenlauf'; $ui.DryRun.Location = New-Object System.Drawing.Point(1156, 46); $ui.DryRun.AutoSize = $true
+	$ui.DryRun.Text = 'Dry run'; $ui.DryRun.Location = New-Object System.Drawing.Point(1156, 46); $ui.DryRun.AutoSize = $true
 	$top.Controls.Add($ui.DryRun)
 	$tip = New-Object System.Windows.Forms.ToolTip
 	Set-damDarkToolTip $tip
 	$ui.Tip = $tip
-	$tip.SetToolTip($ui.DryRun, 'Alle aendernden Aktionen nur mit -WhatIf ausfuehren: es wird nichts am Server geaendert.')
-	$tip.SetToolTip($btnSwap, 'Seite A und B tauschen (z. B. um in Gegenrichtung einzurichten).')
-	$tip.SetToolTip($ui.SideA, 'SERVER, SERVER\INSTANZ oder SERVER,Port. Beim Anlegen ist Seite A die Quelle (globaler Primary).')
-	$tip.SetToolTip($ui.SideB, 'Instanz der Gegenseite. Beim Anlegen ist Seite B das Ziel (Forwarder).')
+	$tip.SetToolTip($ui.DryRun, 'Run all changing actions with -WhatIf only: nothing is changed on the server.')
+	$tip.SetToolTip($btnSwap, 'Swap side A and B (for example to set up the opposite direction).')
+	$tip.SetToolTip($ui.SideA, 'SERVER, SERVER\INSTANCE or SERVER,port. When creating a DAG, side A is the source (global primary).')
+	$tip.SetToolTip($ui.SideB, 'Instance of the other side. When creating a DAG, side B is the target (forwarder).')
 
 	# ------------------------------------------------------------------ Statusleiste
 	$statusBar = New-Object System.Windows.Forms.Panel
 	$statusBar.Dock = 'Bottom'; $statusBar.Height = 26
-	$ui.StatusText = New-damLabel -Text 'Module werden geladen ...' -X 10 -Y 3 -W 900
+	$ui.StatusText = New-damLabel -Text 'Loading modules ...' -X 10 -Y 3 -W 900
 	$ui.StatusText.Anchor = 'Left,Top,Right'
 	$statusBar.Controls.Add($ui.StatusText)
 	$ui.Progress = New-Object System.Windows.Forms.ProgressBar
@@ -148,10 +148,10 @@
 	$logPanel.Dock = 'Fill'
 	$logHead = New-Object System.Windows.Forms.Panel
 	$logHead.Dock = 'Top'; $logHead.Height = 26
-	$logHead.Controls.Add((New-damLabel -Text 'Protokoll' -X 6 -Y 3 -W 200 -Bold))
-	$btnLogClear = New-damButton -Text 'Leeren' -X 0 -Y 1 -W 70 -H 23
+	$logHead.Controls.Add((New-damLabel -Text 'Log' -X 6 -Y 3 -W 200 -Bold))
+	$btnLogClear = New-damButton -Text 'Clear' -X 0 -Y 1 -W 70 -H 23
 	$btnLogClear.Anchor = 'Top,Right'
-	$btnLogFolder = New-damButton -Text 'Protokollordner' -X 0 -Y 1 -W 110 -H 23
+	$btnLogFolder = New-damButton -Text 'Log folder' -X 0 -Y 1 -W 110 -H 23
 	$btnLogFolder.Anchor = 'Top,Right'
 	$logHead.Controls.Add($btnLogClear); $logHead.Controls.Add($btnLogFolder)
 	$logHead.Add_Resize({ $c = $this.Controls; $c[1].Left = $this.Width - 76; $c[2].Left = $this.Width - 192 })
@@ -209,8 +209,8 @@
 
 	$form.Add_Shown({
 			$u = $script:damUi
-			Write-damLog "sqmDagManager $script:damModuleVersion gestartet. sqmSQLTool: $($u.SqmPath)" 'Head'
-			Write-damLog 'Module werden im Hintergrund geladen (dbatools + sqmSQLTool, einige Sekunden) ...'
+			Write-damLog "sqmDagManager $script:damModuleVersion started. sqmSQLTool: $($u.SqmPath)" 'Head'
+			Write-damLog 'Loading modules in the background (dbatools + sqmSQLTool, a few seconds) ...'
 			$u.Progress.Visible = $true
 			$u.PoolTimerStarted = $true
 			$u.PollTimer.Start()
@@ -220,7 +220,7 @@
 			$u = $script:damUi
 			if ($u.Busy -and -not $u.NoDialogs)
 			{
-				$answer = [System.Windows.Forms.MessageBox]::Show($u.Form, "Es laeuft noch: $($u.BusyName).`r`nTrotzdem schliessen? Die Aktion wird abgebrochen und der Zustand muss danach geprueft werden.", 'sqmDagManager', 'YesNo', 'Warning')
+				$answer = [System.Windows.Forms.MessageBox]::Show($u.Form, "Still running: $($u.BusyName).`r`nClose anyway? The action is aborted and the state must be checked afterwards.", 'sqmDagManager', 'YesNo', 'Warning')
 				if ($answer -ne 'Yes') { $e.Cancel = $true; return }
 			}
 			Save-damConfig
@@ -285,17 +285,17 @@ function Invoke-damRefresh
 		$inst = $u["Side$side"].Text.Trim()
 		if (-not $inst) { $u.Status[$side] = $null; continue }
 		$bad = Test-damName -Kind Instance -Value $inst
-		if ($bad) { Show-damMessage "Seite ${side}: $bad" -Kind Warning; return }
+		if ($bad) { Show-damMessage "Side ${side}: $bad" -Kind Warning; return }
 		$sides += $side
 	}
-	if ($sides.Count -eq 0) { Show-damMessage 'Bitte mindestens Seite A angeben.' -Kind Warning; return }
-	if ($u.Auth.SelectedIndex -eq 1 -and -not $u.User.Text.Trim()) { Show-damMessage 'Fuer die SQL-Anmeldung einen Benutzer angeben.' -Kind Warning; return }
+	if ($sides.Count -eq 0) { Show-damMessage 'Enter at least side A.' -Kind Warning; return }
+	if ($u.Auth.SelectedIndex -eq 1 -and -not $u.User.Text.Trim()) { Show-damMessage 'Enter a user for SQL authentication.' -Kind Warning; return }
 	$cred = Get-damCredential
 	foreach ($side in $sides)
 	{
 		$inst = $u["Side$side"].Text.Trim()
 		$u.RefreshPending++
-		if (-not $Quiet) { Write-damLog "Lese Status von Seite $side ($inst) ..." }
+		if (-not $Quiet) { Write-damLog "Reading status of side $side ($inst) ..." }
 		$statusCode = @'
 param($i, $c, $s)
 try { $o = Get-sqmDagStatus -SqlInstance $i -SqlCredential $c; $o | Add-Member -NotePropertyName Side -NotePropertyValue $s -Force; $o }
@@ -308,14 +308,14 @@ catch { [PSCustomObject]@{ Side = $s; SqlInstance = $i; Error = $_.Exception.Mes
 			$o = $res.Output | Select-Object -Last 1
 			if ($res.Failed -or -not $o)
 			{
-				Write-damLog "Status konnte nicht gelesen werden: $($res.Error)" 'Error'
+				Write-damLog "Could not read the status: $($res.Error)" 'Error'
 			}
 			elseif ($o.PSObject.Properties['Error'] -and $o.Error)
 			{
 				$uu.Status[$o.Side] = $null
 				$e = Resolve-damError -Message ([string]$o.Error)
-				Write-damLog "Seite $($o.Side) ($($o.SqlInstance)) nicht lesbar: $($o.Error)" 'Error'
-				Write-damLog "   Ursache: $($e.Cause)  Loesung: $($e.Fix)" 'Warning'
+				Write-damLog "Side $($o.Side) ($($o.SqlInstance)) not readable: $($o.Error)" 'Error'
+				Write-damLog "   Cause: $($e.Cause)  Fix: $($e.Fix)" 'Warning'
 			}
 			elseif ($o.SqlInstance -eq $uu["Side$($o.Side)"].Text.Trim())
 			{
@@ -377,21 +377,21 @@ function Get-damReadiness
 	param ($Ctx, [int]$MaxQueueKB = 1024)
 	$items = New-Object System.Collections.Generic.List[object]
 	$add = { param ($ok, $text) $items.Add([PSCustomObject]@{ Ok = $ok; Text = $text }) }
-	if (-not $Ctx.HasDag) { & $add $false 'Keine Distributed AG gewaehlt.'; return $items }
-	& $add ([bool]$Ctx.PrimaryEntry) $(if ($Ctx.PrimaryEntry) { "Globaler Primary: $($Ctx.PrimaryInstance) ($($Ctx.PrimaryAg))" } else { 'Globaler Primary nicht verbunden.' })
-	& $add ([bool]$Ctx.ForwarderEntry) $(if ($Ctx.ForwarderEntry) { "Forwarder: $($Ctx.ForwarderInstance) ($($Ctx.ForwarderAg))" } else { 'Forwarder nicht verbunden oder nicht beigetreten.' })
+	if (-not $Ctx.HasDag) { & $add $false 'No Distributed AG selected.'; return $items }
+	& $add ([bool]$Ctx.PrimaryEntry) $(if ($Ctx.PrimaryEntry) { "Global primary: $($Ctx.PrimaryInstance) ($($Ctx.PrimaryAg))" } else { 'Global primary not connected.' })
+	& $add ([bool]$Ctx.ForwarderEntry) $(if ($Ctx.ForwarderEntry) { "Forwarder: $($Ctx.ForwarderInstance) ($($Ctx.ForwarderAg))" } else { 'Forwarder not connected or not joined.' })
 	if ($Ctx.PrimaryEntry)
 	{
 		$remote = $Ctx.PrimaryEntry.Members | Where-Object { -not $_.IsLocal } | Select-Object -First 1
-		if ($remote) { & $add ($remote.ConnectedState -eq 'CONNECTED' -or -not $remote.ConnectedState) "Verbindung zum Forwarder: $(if ($remote.ConnectedState) { $remote.ConnectedState } else { 'unbekannt' })" }
+		if ($remote) { & $add ($remote.ConnectedState -eq 'CONNECTED' -or -not $remote.ConnectedState) "Connection to the forwarder: $(if ($remote.ConnectedState) { $remote.ConnectedState } else { 'unknown' })" }
 		$rows = @($Ctx.PrimaryEntry.Databases | Where-Object { -not $_.IsLocal })
-		& $add ($rows.Count -gt 0) "Datenbanken in der Distributed AG: $($rows.Count)"
+		& $add ($rows.Count -gt 0) "Databases in the Distributed AG: $($rows.Count)"
 		foreach ($r in $rows)
 		{
-			if ($r.Suspended) { & $add $false "[$($r.DatabaseName)] ist unterbrochen ($($r.SuspendReason))."; continue }
-			if ($r.SyncState -notin 'SYNCHRONIZED', 'SYNCHRONIZING') { & $add $false "[$($r.DatabaseName)] Zustand $($r.SyncState)."; continue }
-			if ($r.SendQueueKB -gt $MaxQueueKB -or $r.RedoQueueKB -gt $MaxQueueKB) { & $add $false "[$($r.DatabaseName)] Send-Queue $($r.SendQueueKB) KB, Redo-Queue $($r.RedoQueueKB) KB (max. $MaxQueueKB)."; continue }
-			& $add $true "[$($r.DatabaseName)] $($r.SyncState), Queues $($r.SendQueueKB)/$($r.RedoQueueKB) KB$(if ($null -ne $r.LagSeconds) { ", Verzoegerung $($r.LagSeconds) s" })"
+			if ($r.Suspended) { & $add $false "[$($r.DatabaseName)] is suspended ($($r.SuspendReason))."; continue }
+			if ($r.SyncState -notin 'SYNCHRONIZED', 'SYNCHRONIZING') { & $add $false "[$($r.DatabaseName)] state $($r.SyncState)."; continue }
+			if ($r.SendQueueKB -gt $MaxQueueKB -or $r.RedoQueueKB -gt $MaxQueueKB) { & $add $false "[$($r.DatabaseName)] send queue $($r.SendQueueKB) KB, redo queue $($r.RedoQueueKB) KB (max. $MaxQueueKB)."; continue }
+			& $add $true "[$($r.DatabaseName)] $($r.SyncState), queues $($r.SendQueueKB)/$($r.RedoQueueKB) KB$(if ($null -ne $r.LagSeconds) { ", lag $($r.LagSeconds) s" })"
 		}
 	}
 	return $items
@@ -427,7 +427,7 @@ function Update-damView
 	foreach ($side in 'A', 'B')
 	{
 		$st = $u.Status[$side]
-		if ($st) { $parts += "$side=$($st.ServerName) (v$($st.ProductVersion)$(if (-not $st.HadrEnabled) { ', HADR AUS' })$(if (-not $st.IsSysadmin) { ', kein sysadmin' }))" }
+		if ($st) { $parts += "$side=$($st.ServerName) (v$($st.ProductVersion)$(if (-not $st.HadrEnabled) { ', HADR OFF' })$(if (-not $st.IsSysadmin) { ', no sysadmin' }))" }
 	}
 	if ($ctx.HasDag -and $ctx.PrimaryEntry)
 	{
@@ -435,15 +435,15 @@ function Update-damView
 		$syncd = @($dbRows | Where-Object { $_.SyncState -eq 'SYNCHRONIZED' }).Count
 		$lagMax = ($dbRows | Where-Object { $null -ne $_.LagSeconds } | Measure-Object -Property LagSeconds -Maximum).Maximum
 		$mode = ($ctx.PrimaryEntry.Members | Select-Object -First 1).AvailabilityMode
-		$u.Summary.Text = "Primary $($ctx.PrimarySide): $($ctx.PrimaryAg) -> Forwarder $($ctx.ForwarderSide): $($ctx.ForwarderAg)  |  $mode  |  $syncd/$($dbRows.Count) DBs synchronisiert  |  Verzoegerung $(if ($null -ne $lagMax) { "$lagMax s" } else { '-' })"
+		$u.Summary.Text = "Primary $($ctx.PrimarySide): $($ctx.PrimaryAg) -> Forwarder $($ctx.ForwarderSide): $($ctx.ForwarderAg)  |  $mode  |  $syncd/$($dbRows.Count) DBs synchronized  |  lag $(if ($null -ne $lagMax) { "$lagMax s" } else { '-' })"
 	}
 	elseif ($ctx.HasDag)
 	{
-		$u.Summary.Text = "Distributed AG [$($ctx.Dag)]: globaler Primary nicht verbunden.  " + ($parts -join '   ')
+		$u.Summary.Text = "Distributed AG [$($ctx.Dag)]: global primary not connected.  " + ($parts -join '   ')
 	}
 	else
 	{
-		$u.Summary.Text = if ($parts) { 'Keine Distributed AG gefunden.  ' + ($parts -join '   ') } else { 'Noch nicht verbunden.' }
+		$u.Summary.Text = if ($parts) { 'No Distributed AG found.  ' + ($parts -join '   ') } else { 'Not connected yet.' }
 	}
 	if ($u.Tip) { $u.Tip.SetToolTip($u.Summary, $u.Summary.Text) }
 
@@ -453,7 +453,7 @@ function Update-damView
 	Update-damFailoverTab
 	Update-damListenerTab
 	Update-damActionState
-	$u.StatusText.Text = "Stand: $(Get-Date -Format 'HH:mm:ss')"
+	$u.StatusText.Text = "Last refresh: $(Get-Date -Format 'HH:mm:ss')"
 }
 
 function Update-damActionState
@@ -482,28 +482,28 @@ function Complete-damResult
 	if ($Res.Failed)
 	{
 		$e = Resolve-damError -Message ([string]$Res.Error)
-		Show-damMessage "$Label ist fehlgeschlagen.`r`n`r`n$($Res.Error)`r`n`r`nUrsache: $($e.Cause)`r`nLoesung: $($e.Fix)" -Kind Error
+		Show-damMessage "$Label failed.`r`n`r`n$($Res.Error)`r`n`r`nCause: $($e.Cause)`r`nFix: $($e.Fix)" -Kind Error
 		if (-not $NoRefresh) { Invoke-damRefresh -Quiet }
 		return $null
 	}
 	$st = Get-damResultStatus -Output $Res.Output
 	switch ($st.Status)
 	{
-		'OK' { Write-damLog "$Label erfolgreich." 'Ok' }
-		'WHATIF' { Write-damLog "$Label - Trockenlauf, nichts geaendert." 'Warning' }
-		'CANCELLED' { Write-damLog "$Label abgebrochen." 'Warning' }
+		'OK' { Write-damLog "$Label succeeded." 'Ok' }
+		'WHATIF' { Write-damLog "$Label - dry run, nothing changed." 'Warning' }
+		'CANCELLED' { Write-damLog "$Label cancelled." 'Warning' }
 		'FAILED'
 		{
 			$e = Resolve-damError -Message $st.Text
-			Write-damLog "$Label FEHLGESCHLAGEN: $($st.Text)" 'Error'
-			Show-damMessage "$Label ist fehlgeschlagen.`r`n`r`n$($st.Text)`r`n`r`nUrsache: $($e.Cause)`r`nLoesung: $($e.Fix)" -Kind Error
+			Write-damLog "$Label FAILED: $($st.Text)" 'Error'
+			Show-damMessage "$Label failed.`r`n`r`n$($st.Text)`r`n`r`nCause: $($e.Cause)`r`nFix: $($e.Fix)" -Kind Error
 		}
-		default { Write-damLog "$Label beendet: $($st.Status) $($st.Text)" $(if ($st.Status -match 'PARTIAL|WARN') { 'Warning' } else { 'Ok' }) }
+		default { Write-damLog "$Label finished: $($st.Status) $($st.Text)" $(if ($st.Status -match 'PARTIAL|WARN') { 'Warning' } else { 'Ok' }) }
 	}
 	$r = $st.Result
 	foreach ($prop in 'ReportFile', 'DocumentationFile', 'CompletionReport', 'HtmlFile')
 	{
-		if ($r -and $r.PSObject.Properties[$prop] -and $r.$prop) { Write-damLog "   Bericht: $($r.$prop)" }
+		if ($r -and $r.PSObject.Properties[$prop] -and $r.$prop) { Write-damLog "   Report: $($r.$prop)" }
 	}
 	if (-not $NoRefresh) { Invoke-damRefresh -Quiet }
 	return $st

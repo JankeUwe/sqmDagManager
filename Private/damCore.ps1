@@ -42,8 +42,8 @@ function Find-damSqmSQLTool
 		if ($v -ge $script:damMinSqmVersion) { return (Resolve-Path -LiteralPath $p).ProviderPath }
 		$tooOld += "$p ($v)"
 	}
-	$hint = if ($tooOld) { " Gefunden, aber zu alt: $($tooOld -join ', ')." } else { '' }
-	throw "sqmSQLTool $($script:damMinSqmVersion) oder neuer wurde nicht gefunden.$hint Installieren (Install.cmd aus github.com/JankeUwe/sqmSQLTool oder Install-Module sqmSQLTool) oder Pfad per -SqmSQLToolPath angeben."
+	$hint = if ($tooOld) { " Found, but too old: $($tooOld -join ', ')." } else { '' }
+	throw "sqmSQLTool $($script:damMinSqmVersion) or newer was not found.$hint Install it (Install.cmd from github.com/JankeUwe/sqmSQLTool or Install-Module sqmSQLTool) or pass its path with -SqmSQLToolPath."
 }
 
 function Initialize-damDependency
@@ -76,27 +76,27 @@ function Resolve-damError
 		try
 		{
 			$r = & $mod { param ($m) if (Get-Command Resolve-sqmDagError -ErrorAction SilentlyContinue) { Resolve-sqmDagError -Message $m } } $Message
-			if ($r) { return [PSCustomObject]@{ Category = $r.Category; Cause = $r.CauseDe; Fix = $r.FixDe; Retryable = $r.Retryable; Raw = $Message } }
+			if ($r) { return [PSCustomObject]@{ Category = $r.Category; Cause = $r.CauseEn; Fix = $r.FixEn; Retryable = $r.Retryable; Raw = $Message } }
 		}
 		catch { Write-Verbose $_.Exception.Message }
 	}
 	$rules = @(
-		@{ P = 'Login failed|18456'; C = 'Auth'; Cause = 'Die Anmeldung am SQL Server wurde abgelehnt.'; Fix = 'Benutzer, Kennwort bzw. Windows-Konto pruefen.' }
-		@{ P = 'network-related|server was not found|Could not open a connection|TCP Provider'; C = 'Unreachable'; Cause = 'Der SQL Server ist nicht erreichbar.'; Fix = 'Servername, Port und Firewall pruefen.' }
-		@{ P = 'permission|\b229\b|\b297\b'; C = 'Permission'; Cause = 'Dem Konto fehlen Berechtigungen.'; Fix = 'sysadmin auf beiden Seiten verwenden.' }
-		@{ P = '\b35250\b|\b35206\b|\b35201\b'; C = 'EndpointConnection'; Cause = 'Die Endpoint-Verbindung steht nicht.'; Fix = 'Endpoint-Port, Firewall, CONNECT-Recht und LISTENER_URL pruefen.' }
-		@{ P = 'timeout|timed out|Zeitlimit'; C = 'Timeout'; Cause = 'Zeitlimit ueberschritten.'; Fix = 'Last pruefen, Schritt kann wiederholt werden.' }
-		@{ P = '\b19471\b|cluster could not be contacted'; C = 'Cluster'; Cause = 'Der Windows-Cluster ist nicht erreichbar.'; Fix = 'Clusterdienst und Quorum pruefen.' }
-		@{ P = 'HADR is not enabled|\b35220\b'; C = 'HadrDisabled'; Cause = 'Always On ist nicht aktiviert.'; Fix = 'HADR aktivieren und den Dienst neu starten.' }
-		@{ P = 'Cannot open backup device|operating system error 5|\b3201\b'; C = 'BackupPath'; Cause = 'Backup-Pfad fuer ein SQL-Dienstkonto nicht erreichbar.'; Fix = 'UNC-Pfad mit Rechten fuer beide Dienstkonten verwenden.' }
-		@{ P = 'already exists|\b1801\b|already a member'; C = 'AlreadyExists'; Cause = 'Das Objekt existiert bereits.'; Fix = 'Zustand pruefen; ggf. Schritt ueberspringen.' }
-		@{ P = 'transaction log.*full|\b9002\b'; C = 'LogFull'; Cause = 'Das Transaktionsprotokoll ist voll.'; Fix = 'Log-Backup ausfuehren oder Log vergroessern.' }
+		@{ P = 'Login failed|18456'; C = 'Auth'; Cause = 'The SQL Server login was rejected.'; Fix = 'Check user and password, or the Windows account.' }
+		@{ P = 'network-related|server was not found|Could not open a connection|TCP Provider'; C = 'Unreachable'; Cause = 'The SQL Server cannot be reached.'; Fix = 'Check server name, port and firewall.' }
+		@{ P = 'permission|\b229\b|\b297\b'; C = 'Permission'; Cause = 'The account lacks permissions.'; Fix = 'Use sysadmin on both sides.' }
+		@{ P = '\b35250\b|\b35206\b|\b35201\b'; C = 'EndpointConnection'; Cause = 'The endpoint connection is not established.'; Fix = 'Check endpoint port, firewall, CONNECT permission and LISTENER_URL.' }
+		@{ P = 'timeout|timed out|Zeitlimit'; C = 'Timeout'; Cause = 'Timeout exceeded.'; Fix = 'Check the load; the step can be repeated.' }
+		@{ P = '\b19471\b|cluster could not be contacted'; C = 'Cluster'; Cause = 'The Windows cluster cannot be reached.'; Fix = 'Check the cluster service and quorum.' }
+		@{ P = 'HADR is not enabled|\b35220\b'; C = 'HadrDisabled'; Cause = 'Always On is not enabled.'; Fix = 'Enable HADR and restart the service.' }
+		@{ P = 'Cannot open backup device|operating system error 5|\b3201\b'; C = 'BackupPath'; Cause = 'The backup path is not reachable for a SQL service account.'; Fix = 'Use a UNC path with permissions for both service accounts.' }
+		@{ P = 'already exists|\b1801\b|already a member'; C = 'AlreadyExists'; Cause = 'The object already exists.'; Fix = 'Check the state; skip the step if appropriate.' }
+		@{ P = 'transaction log.*full|\b9002\b'; C = 'LogFull'; Cause = 'The transaction log is full.'; Fix = 'Run a log backup or grow the log.' }
 	)
 	foreach ($r in $rules)
 	{
 		if ($Message -match $r.P) { return [PSCustomObject]@{ Category = $r.C; Cause = $r.Cause; Fix = $r.Fix; Retryable = $false; Raw = $Message } }
 	}
-	return [PSCustomObject]@{ Category = 'Unknown'; Cause = 'Unerwarteter Fehler.'; Fix = 'Meldung und Protokoll pruefen.'; Retryable = $false; Raw = $Message }
+	return [PSCustomObject]@{ Category = 'Unknown'; Cause = 'Unexpected error.'; Fix = 'Check the message and the log.'; Retryable = $false; Raw = $Message }
 }
 
 function Test-damName
@@ -112,30 +112,30 @@ function Test-damName
 		[AllowEmptyString()][AllowNull()][string]$Value
 	)
 	$v = if ($null -eq $Value) { '' } else { $Value.Trim() }
-	if (-not $v) { return 'Pflichtfeld.' }
+	if (-not $v) { return 'Required.' }
 	switch ($Kind)
 	{
 		'Instance'
 		{
-			if ($v -notmatch '^[A-Za-z0-9_\-\.]+(\\[A-Za-z0-9_\-\$#@]+)?(,\d{1,5})?$') { return 'Ungueltiger Instanzname (SERVER, SERVER\INSTANZ oder SERVER,Port).' }
+			if ($v -notmatch '^[A-Za-z0-9_\-\.]+(\\[A-Za-z0-9_\-\$#@]+)?(,\d{1,5})?$') { return 'Invalid instance name (SERVER, SERVER\INSTANCE or SERVER,port).' }
 		}
 		{ $_ -in 'AgName', 'Database', 'Listener' }
 		{
-			if ($v.Length -gt 128) { return 'Maximal 128 Zeichen.' }
-			if ($v -match '[\[\]''";\r\n\\/]') { return 'Unzulaessige Zeichen ([ ] '' " ; \ /).' }
+			if ($v.Length -gt 128) { return 'At most 128 characters.' }
+			if ($v -match '[\[\]''";\r\n\\/]') { return 'Invalid characters ([ ] '' " ; \ /).' }
 		}
 		'Fqdn'
 		{
-			if ($v -notmatch '^[A-Za-z0-9]([A-Za-z0-9\-\.]{0,251}[A-Za-z0-9])?$') { return 'Kein gueltiger Hostname/FQDN.' }
+			if ($v -notmatch '^[A-Za-z0-9]([A-Za-z0-9\-\.]{0,251}[A-Za-z0-9])?$') { return 'Not a valid host name or FQDN.' }
 		}
 		'Port'
 		{
 			$p = 0
-			if (-not [int]::TryParse($v, [ref]$p) -or $p -lt 1 -or $p -gt 65535) { return 'Port muss zwischen 1 und 65535 liegen.' }
+			if (-not [int]::TryParse($v, [ref]$p) -or $p -lt 1 -or $p -gt 65535) { return 'Port must be between 1 and 65535.' }
 		}
 		'Path'
 		{
-			if ($v -notmatch '^(\\\\[^\\/:*?"<>|]+\\[^\\/:*?"<>|]+(\\[^\\/:*?"<>|]+)*\\?|[A-Za-z]:\\([^\\/:*?"<>|]+\\?)*|/.+)$') { return 'Ungueltiger Pfad (UNC, Laufwerkspfad oder Linux-Pfad).' }
+			if ($v -notmatch '^(\\\\[^\\/:*?"<>|]+\\[^\\/:*?"<>|]+(\\[^\\/:*?"<>|]+)*\\?|[A-Za-z]:\\([^\\/:*?"<>|]+\\?)*|/.+)$') { return 'Invalid path (UNC, drive path or Linux path).' }
 		}
 	}
 	return $null
@@ -176,7 +176,7 @@ function New-damRunspacePool
 		[Parameter(Mandatory = $true)][string]$SqmSQLToolPath,
 		[int]$MaxRunspaces = 3
 	)
-	if (-not $PSCmdlet.ShouldProcess('Runspace-Pool', 'Erstellen')) { return $null }
+	if (-not $PSCmdlet.ShouldProcess('Runspace pool', 'Create')) { return $null }
 	# Kein automatisches Update-Angebot von sqmSQLTool im Hintergrund
 	$env:MSSQLTOOLS_SKIP_AUTO_UPDATE = '1'
 	$iss = [System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
@@ -199,9 +199,9 @@ function Start-damJob
 		[Parameter(Mandatory = $true)]$PoolInfo,
 		[Parameter(Mandatory = $true)][string]$Code,
 		[hashtable]$Arguments = @{},
-		[string]$Name = 'Aktion'
+		[string]$Name = 'Action'
 	)
-	if (-not $PSCmdlet.ShouldProcess($Name, 'Starten')) { return $null }
+	if (-not $PSCmdlet.ShouldProcess($Name, 'Start')) { return $null }
 	$ps = [powershell]::Create()
 	$ps.RunspacePool = $PoolInfo.Pool
 	[void]$ps.AddScript({

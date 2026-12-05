@@ -1,6 +1,6 @@
 # sqmDagManager - Handbuch
 
-Stand: 2026-12-05, sqmDagManager 0.1.1.0, benoetigt sqmSQLTool 1.9.250.0 oder neuer.
+Stand: 2026-12-05, sqmDagManager 0.1.2.0, benoetigt sqmSQLTool 1.9.250.0 oder neuer.
 
 ## 1. Zweck
 
@@ -39,15 +39,17 @@ wird erst beim Verbinden geladen, das Fenster erscheint daher sofort.
 
 ## 3. Aufbau der Oberflaeche
 
-![sqmDagManager: Uebersicht mit Mitglieds-AGs, Datenbanken und Seeding](sqmDagManager-uebersicht.png)
+Die Oberflaeche ist englisch (en-US). Dieses Handbuch nennt die Beschriftungen so, wie sie
+im Fenster stehen.
 
-1. **Kopfleiste**: Seite A und Seite B (Instanzname, bei Bedarf mit Port), Knopf "Tauschen",
-   Authentifizierung (Windows oder SQL mit Benutzer und Kennwort), "Verbinden / Aktualisieren",
-   Auswahl der Distributed AG, Kurzstatus, automatisches Aktualisieren und der Schalter
-   **Trockenlauf**.
+![sqmDagManager: Reiter Overview mit Mitglieds-AGs, Datenbanken und Seeding](sqmDagManager-uebersicht.png)
+
+1. **Kopfleiste**: Side A und Side B (Instanzname, bei Bedarf mit Port), Knopf "Swap",
+   Authentifizierung (Windows oder SQL mit User und Password), "Connect / Refresh",
+   Auswahl der Distributed AG, Kurzstatus, "Auto refresh" und der Schalter **Dry run**.
 2. **Reiter** fuer die einzelnen Vorgaenge (Abschnitte 4 bis 10).
-3. **Protokoll** unten: jeder Schritt mit Uhrzeit und Ergebnis. Dieselben Zeilen landen in
-   `%APPDATA%\sqmDagManager\logs\<Datum>.log`. "Protokollordner" oeffnet den Ordner.
+3. **Log** unten: jeder Schritt mit Uhrzeit und Ergebnis. Dieselben Zeilen landen in
+   `%APPDATA%\sqmDagManager\logs\<Datum>.log`. "Log folder" oeffnet den Ordner.
 
 Alle Aktionen laufen im Hintergrund, das Fenster bleibt bedienbar. Waehrend eine Aktion laeuft,
 sind die uebrigen Aktionsknoepfe gesperrt. Knoepfe, die zur aktuellen Lage nicht passen (zum
@@ -56,9 +58,9 @@ Beispiel Failover ohne verbundenen Forwarder), sind ausgegraut.
 Die Server, die Authentifizierungsart und der Benutzer werden in
 `%APPDATA%\sqmDagManager\config.json` gespeichert. Das Kennwort wird nie gespeichert.
 
-### Trockenlauf
+### Dry run
 
-Ist "Trockenlauf" gesetzt, laufen alle aendernden Aktionen mit `-WhatIf`. Das Protokoll zeigt,
+Ist "Dry run" gesetzt, laufen alle aendernden Aktionen mit `-WhatIf`. Das Protokoll zeigt,
 was geschehen wuerde, an den Servern aendert sich nichts. Empfohlen fuer den ersten Durchgang
 in jeder neuen Umgebung.
 
@@ -67,16 +69,16 @@ in jeder neuen Umgebung.
 Jede aendernde Aktion fragt vorher nach und nennt Instanz und Objekt. Beim Entfernen einer
 DAG muss ihr Name eingetippt werden.
 
-## 4. Uebersicht
+## 4. Overview
 
 Drei Tabellen:
 
-- **Mitglieds-AGs**: beide AGs der DAG mit Rolle, Verfuegbarkeits- und Seeding-Modus,
+- **Member AGs**: beide AGs der DAG mit Rolle, Verfuegbarkeits- und Seeding-Modus,
   Verbindungsstatus und Zustand, aus Sicht beider Seiten.
-- **Datenbanken und Replikation**: je Datenbank Synchronisationsstatus, unterbrochen ja/nein,
+- **Databases and replication**: je Datenbank Synchronisationsstatus, unterbrochen ja/nein,
   Send- und Redo-Queue in KB, Verzoegerung in Sekunden (Vergleich des letzten Commits beider
   Seiten).
-- **Automatisches Seeding**: laufende und letzte Seeding-Vorgaenge mit Fortschritt
+- **Automatic seeding**: laufende und letzte Seeding-Vorgaenge mit Fortschritt
   (`sys.dm_hadr_physical_seeding_stats`).
 
 Farben: gruen = in Ordnung, gelb = laeuft oder Warnung, rot = Fehler oder getrennt.
@@ -86,41 +88,41 @@ Gegenseite, auf dem Forwarder gar keine Datenbankzeilen. Der lokale Zustand steh
 lokalen Mitglieds-AG. Der sqmDagManager fuehrt beides zusammen, darum sind auf beiden Seiten
 alle Datenbanken zu sehen.
 
-## 5. Einrichten
+## 5. Setup
 
-![Reiter Einrichten](sqmDagManager-einrichten.png)
+![Reiter Setup](sqmDagManager-einrichten.png)
 
-Felder: Quell-AG (Seite A), Ziel-AG (Seite B), Name der DAG, `LISTENER_URL`-Host je Seite,
-Endpoint-Port, Seeding (automatisch oder manuell), Backup-Pfad fuer manuelles Seeding,
-optional das Dienstkonto.
+Felder: Source AG (side A), Target AG (side B), Distributed AG name, `LISTENER_URL`-Host je
+Seite, Endpoint port, Seeding (Automatic oder Manual), Backup path fuer manuelles Seeding,
+optional das Service account.
 
-1. **Voraussetzungen pruefen** ruft `Test-sqmDistributedAgMigrationPrerequisite` auf und zeigt
+1. **Check prerequisites** ruft `Test-sqmDistributedAgMigrationPrerequisite` auf und zeigt
    jedes Ergebnis mit Status.
-2. **T-SQL-Vorschau** zeigt die Befehle fuer beide Seiten, wie sie
+2. **T-SQL preview** zeigt die Befehle fuer beide Seiten, wie sie
    `New-sqmDistributedAvailabilityGroup` ausfuehrt.
-3. **Distributed AG anlegen** legt die DAG auf dem globalen Primary an und tritt ihr auf der
+3. **Create Distributed AG** legt die DAG auf dem globalen Primary an und tritt ihr auf der
    Gegenseite bei.
 
 Die Eingaben werden vorher geprueft (Namen, Port, FQDN, Pfad). Ungueltige Felder werden
 markiert, der Knopf bleibt gesperrt.
 
-## 6. Datenbanken
+## 6. Databases
 
-![Reiter Datenbanken](sqmDagManager-datenbanken.png)
+![Reiter Databases](sqmDagManager-datenbanken.png)
 
 Die Liste zeigt die Benutzerdatenbanken des globalen Primary, die noch in keiner AG oder schon in
 der lokalen Mitglieds-AG sind; Datenbanken anderer AGs werden nicht angeboten.
-"Ausgewaehlte aufnehmen" nimmt sie ueber `Add-sqmDatabaseToDistributedAg` in die lokale AG und
+"Add selected" nimmt sie ueber `Add-sqmDatabaseToDistributedAg` in die lokale AG und
 die DAG auf, mit automatischem Seeding oder ueber Backup und Restore.
 
 Die Datenbewegung laesst sich je Datenbank auf dem Forwarder oder dem globalen Primary
-unterbrechen und fortsetzen (`ALTER DATABASE ... SET HADR SUSPEND/RESUME`).
+unterbrechen und fortsetzen ("Suspend" und "Resume", `ALTER DATABASE ... SET HADR SUSPEND/RESUME`).
 
 ## 7. Failover
 
 ![Reiter Failover](sqmDagManager-failover.png)
 
-**Bereitschaft aktualisieren** prueft:
+**Refresh readiness** prueft:
 
 - globaler Primary und Forwarder verbunden
 - Verbindung zwischen den Mitgliedern
@@ -128,10 +130,11 @@ unterbrechen und fortsetzen (`ALTER DATABASE ... SET HADR SUSPEND/RESUME`).
 - jede Datenbank synchronisiert oder synchronisierend, nicht unterbrochen
 - Send- und Redo-Queue unter 1 MB
 
-**Failover ausfuehren** ruft `Invoke-sqmDistributedFailover` auf. Ablauf:
+**Run failover** ruft `Invoke-sqmDistributedFailover` auf. Ablauf:
 
 1. beide Mitglieder auf `SYNCHRONOUS_COMMIT`
-2. warten, bis alle Datenbanken `SYNCHRONIZED` sind (Zeitlimit einstellbar)
+2. warten, bis alle Datenbanken `SYNCHRONIZED` sind (Zeitlimit einstellbar unter
+   "Synchronization timeout")
 3. warten, bis die `last_commit_lsn` jeder Datenbank auf beiden Seiten gleich ist
    (`-LsnTimeoutSeconds`, Standard 120 Sekunden)
 4. globaler Primary auf `SECONDARY`
@@ -145,49 +148,49 @@ Commit-LSNs nach `SET ROLE = SECONDARY` ab, holt die Funktion den alten Primary 
 `FORCE_FAILOVER` zurueck. Er hat alle Daten, es geht also nichts verloren. Auch dann wird
 nichts umgeschaltet. Die LSN-Pruefung gibt es ab sqmSQLTool 1.9.250.0.
 
-**Rollback-Modus** ueberspringt die Bereitschaftspruefung. Er ist fuer das Zurueckschwenken nach
+**Rollback mode** ueberspringt die Bereitschaftspruefung. Er ist fuer das Zurueckschwenken nach
 einem Failover gedacht, wenn die Pruefung wegen der neuen Rollen nicht passt.
 
-**Beide Seiten ASYNCHRONOUS_COMMIT** setzt nach einem Failover oder einem Abbruch beide
+**Both sides ASYNCHRONOUS_COMMIT** setzt nach einem Failover oder einem Abbruch beide
 Mitglieder wieder auf asynchron.
 
 ## 8. Listener
 
 ![Reiter Listener](sqmDagManager-listener.png)
 
-Die Richtung (von AG, nach AG) wird aus den aktuellen DAG-Rollen vorbelegt, "Tauschen" dreht
+Die Richtung ("From AG", "To AG") wird aus den aktuellen DAG-Rollen vorbelegt, "Swap" dreht
 sie um. Zwei Wege:
 
-- **Weg 1, mit Cluster- und AD-Team**: a) Listener sichern und entfernen
-  (`Invoke-sqmListenerMigrationPrep`), b) auf der Ziel-AG neu registrieren
-  (`Complete-sqmListenerMigration`). Fuer Umgebungen, in denen das Computerkonto des Listeners
+- **Option 1, mit Cluster- und AD-Team**: "a) Save and remove" sichert und entfernt den
+  Listener (`Invoke-sqmListenerMigrationPrep`), "b) Register on target AG" registriert ihn auf
+  der Ziel-AG neu (`Complete-sqmListenerMigration`). Fuer Umgebungen, in denen das Computerkonto des Listeners
   von einem anderen Team angelegt wird.
-- **Weg 2, direkt verschieben** (`Move-sqmAlwaysOnListener`): wenn die IP gleich bleibt und
+- **Option 2, direkt verschieben** ("Move listener", `Move-sqmAlwaysOnListener`): wenn die IP gleich bleibt und
   das Netz von beiden Clustern erreichbar ist.
 
 Beide Wege brauchen einen Windows Server Failover Cluster. Der Listener-Name bleibt gleich.
 
-## 9. Wartung
+## 9. Maintenance
 
-![Reiter Wartung](sqmDagManager-wartung.png)
+![Reiter Maintenance](sqmDagManager-wartung.png)
 
-- **Verfuegbarkeits- und Seeding-Modus** fuer beide Mitglieder aendern
-  (`Set-sqmDistributedAvailabilityGroup`). "T-SQL anzeigen" zeigt die Befehle vorher. Bei
+- **Availability and seeding mode** fuer beide Mitglieder aendern
+  (`Set-sqmDistributedAvailabilityGroup`), Knopf "Apply". "Show T-SQL" zeigt die Befehle vorher. Bei
   automatischem Seeding wird auf der Gegenseite `GRANT CREATE ANY DATABASE` gesetzt.
-- **Distributed AG entfernen** (`Remove-sqmDistributedAvailabilityGroup`) loescht die DAG auf
+- **Remove Distributed AG** (`Remove-sqmDistributedAvailabilityGroup`) loescht die DAG auf
   beiden Seiten. Vor jedem `DROP` wird geprueft, dass es wirklich eine DAG ist; normale AGs
   werden abgelehnt. Die lokalen AGs und Datenbanken bleiben erhalten.
 
-## 10. Berichte
+## 10. Reports
 
-![Reiter Berichte](sqmDagManager-berichte.png)
+![Reiter Reports](sqmDagManager-berichte.png)
 
-- **Health-Report beider Seiten** (`Get-sqmDistributedAgHealth`): TXT und HTML je Instanz,
+- **Health report of both sides** (`Get-sqmDistributedAgHealth`): TXT und HTML je Instanz,
   die HTML-Datei wird geoeffnet.
-- **Failover-Historie (30 Tage)** (`Get-sqmAlwaysOnFailoverHistory`).
-- **Status als JSON speichern**: der komplette Status beider Seiten, wie ihn
+- **Failover history (30 days)** (`Get-sqmAlwaysOnFailoverHistory`).
+- **Save status as JSON**: der komplette Status beider Seiten, wie ihn
   `Get-sqmDagStatus` liefert, zum Beispiel fuer ein Ticket.
-- **Ausgabeordner oeffnen**.
+- **Open output folder**.
 
 ## 11. Skripting
 

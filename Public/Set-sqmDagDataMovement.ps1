@@ -2,22 +2,22 @@
 {
 	<#
 	.SYNOPSIS
-	    Unterbricht oder setzt die Datenbewegung einer AG-Datenbank fort (SET HADR SUSPEND/RESUME).
+	    Suspends or resumes data movement of an AG database (SET HADR SUSPEND/RESUME).
 
 	.DESCRIPTION
-	    Auf dem Forwarder unterbricht SUSPEND den Datenfluss der Distributed AG fuer diese Datenbank,
-	    auf dem globalen Primary den Fluss zu allen Secondaries. Die Datenbank muss auf der Instanz
-	    Teil einer AG sein; das wird vorher geprueft.
-	    Achtung: Waehrend der Unterbrechung waechst das Transaktionsprotokoll auf dem Primary.
+	    On the forwarder, SUSPEND stops the Distributed AG data flow for this database; on the
+	    global primary it stops the flow to all secondaries. The database must be part of an AG
+	    on the instance; this is checked first.
+	    Note: while suspended, the transaction log grows on the primary.
 
 	.PARAMETER Action
-	    Suspend oder Resume.
+	    Suspend or Resume.
 
 	.EXAMPLE
 	    Set-sqmDagDataMovement -SqlInstance SQLC2N1 -DatabaseName Sales -Action Resume
 
 	.NOTES
-	    Teil von sqmDagManager.
+	    Part of sqmDagManager.
 	#>
 	[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
 	[OutputType([PSCustomObject])]
@@ -40,8 +40,8 @@
 		foreach ($db in $DatabaseName)
 		{
 			$inAg = Invoke-DbaQuery @cp -SqlParameters @{ d = $db } -Query 'SELECT COUNT(*) AS C FROM sys.dm_hadr_database_replica_states WHERE is_local = 1 AND database_id = DB_ID(@d)' | Select-Object -First 1
-			if ([int]$inAg.C -eq 0) { throw "[$db] ist auf [$SqlInstance] nicht Teil einer AG." }
-			if (-not $PSCmdlet.ShouldProcess("$db auf $SqlInstance", "SET HADR $verb"))
+			if ([int]$inAg.C -eq 0) { throw "[$db] on [$SqlInstance] is not part of an AG." }
+			if (-not $PSCmdlet.ShouldProcess("$db on $SqlInstance", "SET HADR $verb"))
 			{
 				$steps.Add([PSCustomObject]@{ Step = "$verb $db"; Status = 'WHATIF'; Details = '' }); continue
 			}
@@ -54,7 +54,7 @@
 	}
 	catch
 	{
-		$msg = "SET HADR $verb fehlgeschlagen: $($_.Exception.Message)"
+		$msg = "SET HADR $verb failed: $($_.Exception.Message)"
 		if ($EnableException) { throw $msg }
 		Write-Warning $msg
 		return [PSCustomObject]@{ Status = 'FAILED'; Error = $msg; Scripts = $scripts; Steps = $steps }

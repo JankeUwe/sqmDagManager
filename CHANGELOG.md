@@ -1,5 +1,22 @@
 # sqmDagManager - Changelog
 
+## [0.1.2.0] - 2026-12-05
+
+### Geaendert
+
+- Die Oberflaeche ist jetzt durchgehend englisch (en-US): Reiter, Beschriftungen, Knoepfe,
+  Spaltenkoepfe, Hinweise, Rueckfragen, Protokoll- und Fehlermeldungen. Ursache und Loesung bei
+  Fehlern kommen in der englischen Fassung aus sqmSQLTool, die Voraussetzungspruefung zeigt
+  `MessageEn`/`RemedyEn`.
+- Meldungen und Hilfetexte (Get-Help) der Skriptfunktionen und die Ausgaben von Install.ps1
+  sind ebenfalls englisch.
+- Der Hinweistext im Reiter Failover nennt jetzt auch die Commit-LSN-Pruefung.
+- Testskript: neue Pruefung, dass keine deutschen Texte in der Oberflaeche stehen.
+- Voraussetzungspruefung zeigt Bereich und Pruefung englisch (`CategoryEn`/`NameEn`).
+- Darstellung: Hinweistexte werden nicht mehr abgeschnitten (Hoehe vorsichtiger berechnet),
+  Spaltenkoepfe bleiben einzeilig und enden bei Platzmangel mit Auslassungspunkten.
+- Handbuch (weiter deutsch) nennt die englischen Beschriftungen, Screenshots erneuert.
+
 ## [0.1.1.0] - 2026-12-05
 
 ### Geaendert

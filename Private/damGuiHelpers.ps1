@@ -52,6 +52,7 @@ function New-damGrid
 	$g.RowHeadersVisible = $false; $g.SelectionMode = 'FullRowSelect'; $g.MultiSelect = $true
 	$g.AutoSizeColumnsMode = 'Fill'; $g.Dock = 'Fill'
 	$g.ColumnHeadersHeightSizeMode = 'DisableResizing'; $g.ColumnHeadersHeight = 26
+	$g.ColumnHeadersDefaultCellStyle.WrapMode = 'False'   # einzeilig; zu lange Koepfe enden mit ...
 	foreach ($c in $Columns) { [void]$g.Columns.Add(($c -replace '\W', ''), $c) }
 	return $g
 }
@@ -63,7 +64,7 @@ function New-damHint
 	$l = New-Object System.Windows.Forms.Label
 	# Hoehe waechst mit dem Text, damit nichts abgeschnitten wird (Aufrufer rechnen mit .Height weiter)
 	$need = [System.Windows.Forms.TextRenderer]::MeasureText($Text, (New-Object System.Drawing.Font('Segoe UI', 9)),
-		(New-Object System.Drawing.Size(($W - 4), 0)), [System.Windows.Forms.TextFormatFlags]::WordBreak).Height + 4
+		(New-Object System.Drawing.Size(($W - 16), 0)), [System.Windows.Forms.TextFormatFlags]::WordBreak).Height + 10
 	if ($need -gt $H) { $H = $need }
 	$l.Text = $Text; $l.Location = New-Object System.Drawing.Point($X, $Y); $l.Size = New-Object System.Drawing.Size($W, $H)
 	$l.ForeColor = [System.Drawing.Color]::DimGray
@@ -150,7 +151,7 @@ function Confirm-damAction
 		[Parameter(Mandatory = $true)][string]$Title,
 		[Parameter(Mandatory = $true)][string]$Text,
 		[string]$TypeToConfirm,
-		[string]$OkText = 'Ausfuehren'
+		[string]$OkText = 'Run'
 	)
 	$ui = $script:damUi
 	if ($ui -and $ui.AutoConfirm) { return $true }   # nur fuer automatisierte Tests
@@ -168,14 +169,14 @@ function Confirm-damAction
 	$y = 216
 	if ($TypeToConfirm)
 	{
-		$dlg.Controls.Add((New-damLabel -Text "Zur Bestaetigung den Namen eingeben: $TypeToConfirm" -X 14 -Y $y -W 532))
+		$dlg.Controls.Add((New-damLabel -Text "Type the name to confirm: $TypeToConfirm" -X 14 -Y $y -W 532))
 		$typed = New-damTextBox -X 14 -Y ($y + 24) -W 532
 		$dlg.Controls.Add($typed)
 		$y += 60
 	}
 	$ok = New-damButton -Text $OkText -X 330 -Y ($y + 6) -W 104 -Danger
 	$ok.DialogResult = 'OK'
-	$cancel = New-damButton -Text 'Abbrechen' -X 442 -Y ($y + 6) -W 104
+	$cancel = New-damButton -Text 'Cancel' -X 442 -Y ($y + 6) -W 104
 	$cancel.DialogResult = 'Cancel'
 	$dlg.Controls.Add($ok); $dlg.Controls.Add($cancel)
 	$dlg.AcceptButton = $ok; $dlg.CancelButton = $cancel
@@ -201,7 +202,7 @@ function Show-damScript
 	if ($Header) { [void]$sb.AppendLine("-- $Header") }
 	foreach ($k in $Scripts.Keys)
 	{
-		[void]$sb.AppendLine("-- ---- auf $k ----")
+		[void]$sb.AppendLine("-- ---- on $k ----")
 		[void]$sb.AppendLine([string]$Scripts[$k])
 		[void]$sb.AppendLine('GO')
 		[void]$sb.AppendLine()
@@ -244,12 +245,12 @@ function Invoke-damAction
 	$ui = $script:damUi
 	if (-not $ui.PoolReady)
 	{
-		Show-damMessage 'Die Module werden noch geladen. Bitte einen Moment warten.' -Kind Warning
+		Show-damMessage 'The modules are still loading. Please wait a moment.' -Kind Warning
 		return
 	}
 	if ($Exclusive -and $ui.Busy)
 	{
-		Show-damMessage "Es laeuft bereits eine Aktion ($($ui.BusyName)). Bitte deren Ende abwarten." -Kind Warning
+		Show-damMessage "An action is already running ($($ui.BusyName)). Wait until it has finished." -Kind Warning
 		return
 	}
 	$job = Start-damJob -PoolInfo $ui.PoolInfo -Code $Code -Arguments $Arguments -Name $Name
@@ -273,7 +274,7 @@ function Set-damBusy
 	$ui = $script:damUi
 	foreach ($b in $ui.ActionButtons) { $b.Enabled = -not $On }
 	$ui.Progress.Visible = $On
-	$ui.StatusText.Text = if ($On) { "Laeuft: $($ui.BusyName) ..." } else { 'Bereit.' }
+	$ui.StatusText.Text = if ($On) { "Running: $($ui.BusyName) ..." } else { 'Ready.' }
 	if (-not $On) { Update-damActionState }
 }
 
@@ -288,16 +289,16 @@ function Invoke-damJobPoll
 		{
 			$ui.PoolInfo.Pool.EndOpen($ui.PoolInfo.OpenHandle)
 			$ui.PoolReady = $true
-			$ui.StatusText.Text = 'Bereit.'
+			$ui.StatusText.Text = 'Ready.'
 			$ui.Progress.Visible = $false
-			Write-damLog "Module geladen (sqmSQLTool: $($ui.PoolInfo.Path))." 'Ok'
+			Write-damLog "Modules loaded (sqmSQLTool: $($ui.PoolInfo.Path))." 'Ok'
 			Invoke-damModuleCheck
 		}
 		catch
 		{
 			$ui.PoolInfo = $null
-			$ui.StatusText.Text = 'Module konnten nicht geladen werden.'
-			Write-damLog "Laden der Module fehlgeschlagen: $($_.Exception.Message)" 'Error'
+			$ui.StatusText.Text = 'The modules could not be loaded.'
+			Write-damLog "Loading the modules failed: $($_.Exception.Message)" 'Error'
 		}
 	}
 	foreach ($job in @($ui.Jobs))
@@ -330,14 +331,14 @@ function Invoke-damJobPoll
 				$e = Resolve-damError -Message ([string]$r.Error)
 				if (-not $job.Quiet -or $job.Exclusive)
 				{
-					Write-damLog "FEHLER bei '$($job.Name)': $($r.Error)" 'Error'
-					Write-damLog "   Ursache: $($e.Cause)  Loesung: $($e.Fix)" 'Warning'
+					Write-damLog "ERROR in '$($job.Name)': $($r.Error)" 'Error'
+					Write-damLog "   Cause: $($e.Cause)  Fix: $($e.Fix)" 'Warning'
 				}
 			}
 			if ($job.OnDone)
 			{
 				try { & $job.OnDone $r }
-				catch { Write-damLog "Auswertung von '$($job.Name)' fehlgeschlagen: $($_.Exception.Message)" 'Error' }
+				catch { Write-damLog "Processing the result of '$($job.Name)' failed: $($_.Exception.Message)" 'Error' }
 			}
 		}
 	}
@@ -345,16 +346,16 @@ function Invoke-damJobPoll
 
 function Invoke-damModuleCheck
 {
-	Invoke-damAction -Name 'Modulpruefung' -Quiet -Code @'
+	Invoke-damAction -Name 'Module check' -Quiet -Code @'
 $m = Get-Module sqmSQLTool
 $need = 'New-sqmDistributedAvailabilityGroup','Add-sqmDatabaseToDistributedAg','Invoke-sqmDistributedFailover','Invoke-sqmListenerMigrationPrep','Move-sqmAlwaysOnListener','Complete-sqmListenerMigration','Test-sqmDistributedAgMigrationPrerequisite','Get-sqmDistributedAgHealth','Get-sqmDagStatus'
 [PSCustomObject]@{ Version = "$($m.Version)"; Missing = @($need | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) }) }
 '@ -OnDone {
 		param ($res)
 		$o = $res.Output | Select-Object -Last 1
-		if ($res.Failed -or -not $o) { Write-damLog 'Modulpruefung fehlgeschlagen.' 'Error'; return }
+		if ($res.Failed -or -not $o) { Write-damLog 'Module check failed.' 'Error'; return }
 		$script:damUi.SqmVersion = $o.Version
 		$script:damUi.Form.Text = "sqmDagManager $($script:damModuleVersion)  -  Distributed AlwaysOn  (sqmSQLTool $($o.Version))"
-		if (@($o.Missing).Count -gt 0) { Write-damLog "Fehlende Funktionen: $($o.Missing -join ', ')" 'Error' }
+		if (@($o.Missing).Count -gt 0) { Write-damLog "Missing functions: $($o.Missing -join ', ')" 'Error' }
 	} | Out-Null
 }

@@ -123,7 +123,7 @@ try {
 # ---------------------------------------------------------------------------
 $shortcutName = 'sqmDagManager.lnk'
 if ($importOk) {
-    Write-Host "Legt Startmenue-Eintrag an..." -ForegroundColor Cyan
+    Write-Host "Creating Start menu entry..." -ForegroundColor Cyan
     try {
         $menuDir  = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
         $otherLnk = Join-Path ([Environment]::GetFolderPath('Programs')) $shortcutName
@@ -139,14 +139,14 @@ if ($importOk) {
         $shortcut.TargetPath       = $psExe
         $shortcut.Arguments        = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -Command `"Import-Module '$psd1Installed'; Show-sqmDagManager`""
         $shortcut.WorkingDirectory = [Environment]::GetFolderPath('UserProfile')
-        $shortcut.Description      = 'sqmDagManager - Distributed Availability Groups per GUI verwalten'
+        $shortcut.Description      = 'sqmDagManager - manage Distributed Availability Groups in a GUI'
         $iconInstalled             = Join-Path $Destination 'Assets\sqmDagManager.ico'
         $shortcut.IconLocation     = if (Test-Path $iconInstalled) { "$iconInstalled,0" } else { "$env:SystemRoot\System32\imageres.dll,109" }
         $shortcut.Save()
-        Write-Host "Startmenue-Eintrag angelegt: $shortcutPath" -ForegroundColor Green
+        Write-Host "Start menu entry created: $shortcutPath" -ForegroundColor Green
     } catch {
-        Write-Warning "Startmenue-Eintrag konnte nicht angelegt werden: $_"
-        Write-Warning "Die GUI laesst sich trotzdem starten: Show-sqmDagManager"
+        Write-Warning "Could not create the Start menu entry: $_"
+        Write-Warning "You can still start the GUI with: Show-sqmDagManager"
     }
 }
 
@@ -155,12 +155,12 @@ if ($importOk) {
 # ---------------------------------------------------------------------------
 if ($importOk) {
     if (-not (Get-Module -ListAvailable sqmSQLTool)) {
-        Write-Warning "sqmSQLTool ist nicht installiert. sqmDagManager braucht sqmSQLTool >= 1.9.250.0 (https://github.com/JankeUwe/sqmSQLTool)."
+        Write-Warning "sqmSQLTool is not installed. sqmDagManager needs sqmSQLTool >= 1.9.250.0 (https://github.com/JankeUwe/sqmSQLTool)."
     }
     Write-Host ""
-    Write-Host "Naechste Schritte:" -ForegroundColor Cyan
-    Write-Host "  Startmenue > 'sqmDagManager'                               # GUI per Klick" -ForegroundColor Gray
+    Write-Host "Next steps:" -ForegroundColor Cyan
+    Write-Host "  Start menu > 'sqmDagManager'                               # GUI with one click" -ForegroundColor Gray
     Write-Host "  Show-sqmDagManager                                         # GUI" -ForegroundColor Gray
-    Write-Host "  Show-sqmDagManager -SideA SQL01 -SideB SQL02               # GUI, Seiten vorbelegt" -ForegroundColor Gray
-    Write-Host "  Get-sqmDagStatus -SqlInstance SQL01                        # Status per Skript" -ForegroundColor Gray
+    Write-Host "  Show-sqmDagManager -SideA SQL01 -SideB SQL02               # GUI, sides prefilled" -ForegroundColor Gray
+    Write-Host "  Get-sqmDagStatus -SqlInstance SQL01                        # status from a script" -ForegroundColor Gray
 }
