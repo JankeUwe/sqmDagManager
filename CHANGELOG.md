@@ -1,0 +1,22 @@
+# sqmDagManager - Changelog
+
+## [0.1.0.0] - 2026-12-05
+
+### Erste Version
+
+- WinForms-GUI `Show-sqmDagManager` im Visual-Studio-Dark-Design der uebrigen Werkzeuge fuer
+  alle Vorgaenge rund um Distributed Availability Groups: Uebersicht, Einrichten, Datenbanken,
+  Failover, Listener, Wartung, Berichte.
+- Beide Seiten in einem Fenster; globaler Primary und Forwarder werden je DAG selbst ermittelt,
+  jeder Befehl geht an die richtige Instanz.
+- Alle Vorgaenge laufen ueber die Routinen des sqmSQLTool (ab 1.9.249.0) in einem
+  Hintergrund-Runspace; Fortschritt im Protokoll und in `%APPDATA%\sqmDagManager\logs`.
+- Trockenlauf (`-WhatIf`) fuer alle aendernden Aktionen, Rueckfrage vor jeder Aenderung,
+  Namenseingabe beim Entfernen.
+- Neue Funktionen fuer Skripte: `Get-sqmDagStatus`, `Set-sqmDistributedAvailabilityGroup`,
+  `Remove-sqmDistributedAvailabilityGroup`, `Set-sqmDagDataMovement`.
+- Testskript mit Docker-Labor (zwei SQL Server 2022 Container, AGs ohne Cluster) fuer den
+  kompletten Lebenszyklus und einen GUI-Durchlauf.
+
+Nicht im Labor pruefbar: der Erfolgsweg von `Invoke-sqmDistributedFailover` (eine DAG ohne
+Cluster meldet nie SYNCHRONIZED) und die Listener-Funktionen (brauchen WSFC).

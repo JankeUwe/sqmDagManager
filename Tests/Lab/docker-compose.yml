@@ -1,0 +1,33 @@
+# Testlabor fuer sqmDagManager: zwei SQL Server 2022 mit Always On (ohne WSFC).
+# Je Container eine AG mit CLUSTER_TYPE = NONE; darueber wird die Distributed AG gebaut.
+# Aufbau: Tests\Lab\New-DagLab.ps1   Abbau: docker compose -p daglab down -v
+services:
+  agnode1:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    hostname: agnode1
+    container_name: daglab-agnode1
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "TestPassword123!"
+      MSSQL_PID: "Developer"
+      MSSQL_ENABLE_HADR: "1"
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    ports:
+      - "14341:1433"
+    networks: [ daglab ]
+  agnode2:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    hostname: agnode2
+    container_name: daglab-agnode2
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "TestPassword123!"
+      MSSQL_PID: "Developer"
+      MSSQL_ENABLE_HADR: "1"
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    ports:
+      - "14342:1433"
+    networks: [ daglab ]
+networks:
+  daglab:
+    driver: bridge
