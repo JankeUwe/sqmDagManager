@@ -12,7 +12,7 @@ sqmDagManager does not bring its own DAG logic. Every action calls the tested ro
 `Invoke-sqmDistributedFailover`, `Move-sqmAlwaysOnListener`, `Get-sqmDistributedAgHealth` and
 others). The GUI adds the overview, plausibility checks, confirmations and a dry run on top.
 
-Works in Windows PowerShell 5.1 (and PowerShell 7). Requires sqmSQLTool 1.9.250.0 or newer
+Works in Windows PowerShell 5.1 (and PowerShell 7). Requires sqmSQLTool 1.9.251.0 or newer
 and dbatools.
 
 ![sqmDagManager overview](docs/sqmDagManager-uebersicht.png)
@@ -31,7 +31,7 @@ Show-sqmDagManager -SideA SQL01 -SideB SQL02     # with both sides prefilled
 
 sqmSQLTool is searched in this order: `-SqmSQLToolPath`, environment variable
 `SQMDAG_SQMSQLTOOL_PATH`, an already loaded module, the installed module, a sibling folder
-`..\sqmSQLTool`. Versions older than 1.9.250.0 are skipped.
+`..\sqmSQLTool`. Versions older than 1.9.251.0 are skipped.
 
 ## What the GUI does
 

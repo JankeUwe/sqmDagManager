@@ -1,5 +1,15 @@
 # sqmDagManager - Changelog
 
+## [0.1.3.0] - 2026-12-05
+
+### Geaendert
+
+- Benoetigt jetzt sqmSQLTool 1.9.251.0 oder neuer. Ab dieser Version sind auch die Meldungen,
+  die sqmSQLTool liefert und die GUI im Protokoll und in Fehlerdialogen durchreicht, englisch
+  (Schritte, Warnungen, Fehlertexte, Gruende und LSN-Abweichungen). Das Protokoll ist damit
+  durchgehend en-US.
+- Testskript: die Protokollpruefung umfasst jetzt jede Zeile, auch die durchgereichten.
+
 ## [0.1.2.0] - 2026-12-05
 
 ### Geaendert

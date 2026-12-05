@@ -1,6 +1,6 @@
 # sqmDagManager - Handbuch
 
-Stand: 2026-12-05, sqmDagManager 0.1.2.0, benoetigt sqmSQLTool 1.9.250.0 oder neuer.
+Stand: 2026-12-05, sqmDagManager 0.1.3.0, benoetigt sqmSQLTool 1.9.251.0 oder neuer.
 
 ## 1. Zweck
 
@@ -28,19 +28,20 @@ und welche Forwarder ist, und schickt jeden Befehl an die richtige Instanz.
 Voraussetzungen:
 
 - Windows PowerShell 5.1 oder PowerShell 7
-- sqmSQLTool 1.9.250.0 oder neuer, dbatools
+- sqmSQLTool 1.9.251.0 oder neuer, dbatools
 - sysadmin auf beiden Instanzen, AlwaysOn (HADR) aktiviert, Datenbankspiegelungs-Endpunkte
   auf beiden Seiten erreichbar
 
 Das sqmSQLTool wird in dieser Reihenfolge gesucht: Parameter `-SqmSQLToolPath`,
 Umgebungsvariable `SQMDAG_SQMSQLTOOL_PATH`, bereits geladenes Modul, installiertes Modul,
-Nachbarordner `..\sqmSQLTool`. Aeltere Versionen als 1.9.250.0 werden uebersprungen. Das Modul
+Nachbarordner `..\sqmSQLTool`. Aeltere Versionen als 1.9.251.0 werden uebersprungen. Das Modul
 wird erst beim Verbinden geladen, das Fenster erscheint daher sofort.
 
 ## 3. Aufbau der Oberflaeche
 
 Die Oberflaeche ist englisch (en-US). Dieses Handbuch nennt die Beschriftungen so, wie sie
-im Fenster stehen.
+im Fenster stehen. Auch die Meldungen, die sqmSQLTool liefert und die im Protokoll erscheinen,
+sind ab sqmSQLTool 1.9.251.0 englisch.
 
 ![sqmDagManager: Reiter Overview mit Mitglieds-AGs, Datenbanken und Seeding](sqmDagManager-uebersicht.png)
 

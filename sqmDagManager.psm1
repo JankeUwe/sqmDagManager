@@ -6,7 +6,7 @@
 	===========================================================================
 #>
 
-$script:damModuleVersion = '0.1.2.0'
+$script:damModuleVersion = '0.1.3.0'
 $script:damModuleRoot    = $PSScriptRoot
 # Letzte Verbindungsangaben der GUI (ohne Kennwort)
 $script:damConfigPath    = Join-Path $env:APPDATA 'sqmDagManager\config.json'

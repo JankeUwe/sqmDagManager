@@ -397,12 +397,9 @@ if ($Gui)
 	# Berichte
 	& $mod { Invoke-damHealthReport }; Wait-GuiIdle | Out-Null
 	Assert-Test 'Health-Report fuer beide Seiten' ($ui.ReportText.Text -match [regex]::Escape($SqlInstanceA) -and $ui.ReportText.Text -match 'HTML')
-	# Protokoll: eigene Zeilen (nicht eingerueckt) muessen englisch sein; eingerueckte Zeilen sind Schrittmeldungen von sqmSQLTool
-	# Rohtext aus sqmSQLTool (nach 'ERROR in ...:', 'FAILED:', 'failed.' usw.) wird durchgereicht und hier ausgeblendet
-	$logHits = @($ui.Log.Lines | Where-Object { $_ -match '^\d\d:\d\d:\d\d  \S' } |
-			ForEach-Object { $_ -replace "(ERROR in '[^']*'|FAILED|finished|not readable|Could not read the status|Processing the result of '[^']*' failed): .*$", '$1' } |
-			Where-Object { $_ -match $germanPattern })
-	Assert-Test 'Protokoll en-US (eigene Meldungen)' ($logHits.Count -eq 0) ($logHits -join ' | ')
+	# Protokoll: jede Zeile muss englisch sein, auch die von sqmSQLTool durchgereichten Schritt- und Fehlermeldungen (ab sqmSQLTool 1.9.251.0)
+	$logHits = @($ui.Log.Lines | Where-Object { $_ -match $germanPattern })
+	Assert-Test 'Protokoll en-US (alle Zeilen)' ($logHits.Count -eq 0) ($logHits -join ' | ')
 	Save-GuiShot 6 'sqmDagManager-berichte.png'
 
 	# Entfernen ueber die GUI
