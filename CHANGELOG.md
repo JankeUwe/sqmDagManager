@@ -1,5 +1,15 @@
 # sqmDagManager - Changelog
 
+## [0.1.1.0] - 2026-12-05
+
+### Geaendert
+
+- Benoetigt jetzt sqmSQLTool 1.9.250.0 oder neuer. Ab dieser Version wartet
+  `Invoke-sqmDistributedFailover` vor dem Rollentausch, bis die `last_commit_lsn` jeder
+  Datenbank auf beiden Seiten gleich ist, und prueft nach `SET ROLE = SECONDARY` erneut. Bei
+  einer Abweichung holt es den alten Primary mit `FORCE_FAILOVER` zurueck, ohne Datenverlust.
+- Handbuch, Abschnitt 7 und 12: Ablauf mit LSN-Pruefung und Testumfang ergaenzt.
+
 ## [0.1.0.0] - 2026-12-05
 
 ### Erste Version

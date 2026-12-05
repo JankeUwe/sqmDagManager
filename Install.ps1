@@ -8,7 +8,7 @@
     users. Requires Administrator rights; Install.cmd elevates automatically via UAC.
     An older per-user copy (CurrentUser) is removed to avoid version conflicts.
 
-    Requires the sqmSQLTool module (>= 1.9.249.0) and dbatools on the target machine.
+    Requires the sqmSQLTool module (>= 1.9.250.0) and dbatools on the target machine.
     sqmDagManager finds sqmSQLTool as installed module or in a sibling folder.
 
 .PARAMETER Source
@@ -155,7 +155,7 @@ if ($importOk) {
 # ---------------------------------------------------------------------------
 if ($importOk) {
     if (-not (Get-Module -ListAvailable sqmSQLTool)) {
-        Write-Warning "sqmSQLTool ist nicht installiert. sqmDagManager braucht sqmSQLTool >= 1.9.249.0 (https://github.com/JankeUwe/sqmSQLTool)."
+        Write-Warning "sqmSQLTool ist nicht installiert. sqmDagManager braucht sqmSQLTool >= 1.9.250.0 (https://github.com/JankeUwe/sqmSQLTool)."
     }
     Write-Host ""
     Write-Host "Naechste Schritte:" -ForegroundColor Cyan

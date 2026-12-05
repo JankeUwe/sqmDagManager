@@ -1,6 +1,6 @@
 # sqmDagManager - Handbuch
 
-Stand: 2026-12-05, sqmDagManager 0.1.0.0, benoetigt sqmSQLTool 1.9.249.0 oder neuer.
+Stand: 2026-12-05, sqmDagManager 0.1.1.0, benoetigt sqmSQLTool 1.9.250.0 oder neuer.
 
 ## 1. Zweck
 
@@ -28,13 +28,13 @@ und welche Forwarder ist, und schickt jeden Befehl an die richtige Instanz.
 Voraussetzungen:
 
 - Windows PowerShell 5.1 oder PowerShell 7
-- sqmSQLTool 1.9.249.0 oder neuer, dbatools
+- sqmSQLTool 1.9.250.0 oder neuer, dbatools
 - sysadmin auf beiden Instanzen, AlwaysOn (HADR) aktiviert, Datenbankspiegelungs-Endpunkte
   auf beiden Seiten erreichbar
 
 Das sqmSQLTool wird in dieser Reihenfolge gesucht: Parameter `-SqmSQLToolPath`,
 Umgebungsvariable `SQMDAG_SQMSQLTOOL_PATH`, bereits geladenes Modul, installiertes Modul,
-Nachbarordner `..\sqmSQLTool`. Aeltere Versionen als 1.9.249.0 werden uebersprungen. Das Modul
+Nachbarordner `..\sqmSQLTool`. Aeltere Versionen als 1.9.250.0 werden uebersprungen. Das Modul
 wird erst beim Verbinden geladen, das Fenster erscheint daher sofort.
 
 ## 3. Aufbau der Oberflaeche
@@ -132,12 +132,18 @@ unterbrechen und fortsetzen (`ALTER DATABASE ... SET HADR SUSPEND/RESUME`).
 
 1. beide Mitglieder auf `SYNCHRONOUS_COMMIT`
 2. warten, bis alle Datenbanken `SYNCHRONIZED` sind (Zeitlimit einstellbar)
-3. globaler Primary auf `SECONDARY`
-4. `FORCE_FAILOVER_ALLOW_DATA_LOSS` auf dem neuen Primary (ohne Datenverlust, weil im synchronen
-   Modus jede bestaetigte Transaktion schon auf der Gegenseite gehaertet ist)
+3. warten, bis die `last_commit_lsn` jeder Datenbank auf beiden Seiten gleich ist
+   (`-LsnTimeoutSeconds`, Standard 120 Sekunden)
+4. globaler Primary auf `SECONDARY`
+5. Commit-LSN beider Seiten erneut vergleichen
+6. `FORCE_FAILOVER_ALLOW_DATA_LOSS` auf dem neuen Primary (ohne Datenverlust, weil beide Seiten
+   synchronisiert sind und auf derselben Commit-LSN stehen)
 
-Wird die Synchronisation im Zeitlimit nicht erreicht, bricht der Failover ab und setzt beide
-Seiten auf asynchron zurueck. Es wird dann nichts umgeschaltet.
+Wird die Synchronisation oder der LSN-Gleichstand vor dem Rollentausch im Zeitlimit nicht
+erreicht, bricht der Failover ab und setzt beide Seiten auf asynchron zurueck. Weichen die
+Commit-LSNs nach `SET ROLE = SECONDARY` ab, holt die Funktion den alten Primary mit
+`FORCE_FAILOVER` zurueck. Er hat alle Daten, es geht also nichts verloren. Auch dann wird
+nichts umgeschaltet. Die LSN-Pruefung gibt es ab sqmSQLTool 1.9.250.0.
 
 **Rollback-Modus** ueberspringt die Bereitschaftspruefung. Er ist fuer das Zurueckschwenken nach
 einem Failover gedacht, wenn die Pruefung wegen der neuen Rollen nicht passt.
@@ -217,6 +223,10 @@ Grenzen der Testumgebung:
   Rueckweg auf der alten Seite an. Den vollstaendigen Erfolgsweg von
   `Invoke-sqmDistributedFailover` vor dem ersten produktiven Einsatz in einer Testumgebung mit
   Cluster pruefen.
+- Die Commit-LSN-Pruefung von `Invoke-sqmDistributedFailover` (ab sqmSQLTool 1.9.250.0) wurde
+  live getestet: Gleichstand nach Schreiblast im synchronen Modus, erkannte Abweichung bei
+  unterbrochenem Forwarder, Gleichstand nach dem Fortsetzen, und der Rueckholweg
+  (`SET ROLE = SECONDARY`, dann `FORCE_FAILOVER` auf dem alten Primary) ohne Datenverlust.
 - Fuer eigene Pruefungen vor `FORCE_FAILOVER`: `last_hardened_lsn` taugt auf dem Primary nicht
   als Vergleichswert, er zeigt auf das Ende des geschriebenen Log-Blocks und liegt vor dem
   Forwarder, bis neues Log entsteht. `last_commit_lsn` der jeweils lokalen Zeile vergleichen.

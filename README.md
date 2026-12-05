@@ -12,7 +12,7 @@ sqmDagManager does not bring its own DAG logic. Every action calls the tested ro
 `Invoke-sqmDistributedFailover`, `Move-sqmAlwaysOnListener`, `Get-sqmDistributedAgHealth` and
 others). The GUI adds the overview, plausibility checks, confirmations and a dry run on top.
 
-Works in Windows PowerShell 5.1 (and PowerShell 7). Requires sqmSQLTool 1.9.249.0 or newer
+Works in Windows PowerShell 5.1 (and PowerShell 7). Requires sqmSQLTool 1.9.250.0 or newer
 and dbatools.
 
 ![sqmDagManager overview](docs/sqmDagManager-uebersicht.png)
@@ -31,7 +31,7 @@ Show-sqmDagManager -SideA SQL01 -SideB SQL02     # with both sides prefilled
 
 sqmSQLTool is searched in this order: `-SqmSQLToolPath`, environment variable
 `SQMDAG_SQMSQLTOOL_PATH`, an already loaded module, the installed module, a sibling folder
-`..\sqmSQLTool`. Versions older than 1.9.249.0 are skipped.
+`..\sqmSQLTool`. Versions older than 1.9.250.0 are skipped.
 
 ## What the GUI does
 
@@ -48,7 +48,9 @@ sqmSQLTool is searched in this order: `-SqmSQLToolPath`, environment variable
 - **Failover**: readiness check (both members reachable, connection state, every database
   synchronizing and not suspended, send and redo queue below a limit), planned
   failover through `Invoke-sqmDistributedFailover` with optional automatic rollback and
-  timeout, and a button to set both sides back to asynchronous commit.
+  timeout (since sqmSQLTool 1.9.250.0 the function also waits until `last_commit_lsn` is
+  equal on both sides, before and after the role change, and takes the old primary back if
+  it is not), and a button to set both sides back to asynchronous commit.
 - **Listener**: preparation, completion and move of the listener between the two clusters,
   with the direction prefilled from the current DAG roles.
 - **Maintenance**: change availability mode and seeding mode on both members (script preview
@@ -82,7 +84,8 @@ containers with clusterless AGs (CLUSTER_TYPE=NONE).
 
 What the lab cannot show: a clusterless DAG never reports SYNCHRONIZED, so the success path
 of `Invoke-sqmDistributedFailover` is covered only up to its own safety abort; the role
-switch itself is tested with the equivalent T-SQL. The listener functions need a Windows
+switch itself is tested with the equivalent T-SQL, and the commit-LSN check including its
+revert path (`SET ROLE`, then `FORCE_FAILOVER` on the old primary) was tested live. The listener functions need a Windows
 Server Failover Cluster and were tested only for input validation and UI flow.
 
 ## License
