@@ -1,5 +1,13 @@
 # sqmDagManager - Changelog
 
+## [0.1.5.0] - 2026-12-08
+
+### Geaendert
+
+- Benoetigt jetzt sqmSQLTool 1.9.254.0 oder neuer. Dort blockiert der PreCheck eine leere Ziel-AG
+  nicht mehr als "AG ist nicht gesund": SQL Server meldet eine AG ohne Datenbank nicht als HEALTHY,
+  vor dem Anlegen der Distributed AG ist das aber der Sollzustand.
+
 ## [0.1.4.0] - 2026-12-05
 
 ### Behoben
