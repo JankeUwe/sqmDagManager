@@ -1,6 +1,6 @@
 # sqmDagManager - Handbuch
 
-Stand: 2026-12-08, sqmDagManager 0.1.5.0, benoetigt sqmSQLTool 1.9.254.0 oder neuer.
+Stand: 2026-12-09, sqmDagManager 0.1.6.0, benoetigt sqmSQLTool 1.9.257.0 oder neuer.
 
 ## 1. Zweck
 
@@ -28,20 +28,20 @@ und welche Forwarder ist, und schickt jeden Befehl an die richtige Instanz.
 Voraussetzungen:
 
 - Windows PowerShell 5.1 oder PowerShell 7
-- sqmSQLTool 1.9.254.0 oder neuer, dbatools
+- sqmSQLTool 1.9.257.0 oder neuer, dbatools
 - sysadmin auf beiden Instanzen, AlwaysOn (HADR) aktiviert, Datenbankspiegelungs-Endpunkte
   auf beiden Seiten erreichbar
 
 Das sqmSQLTool wird in dieser Reihenfolge gesucht: Parameter `-SqmSQLToolPath`,
 Umgebungsvariable `SQMDAG_SQMSQLTOOL_PATH`, bereits geladenes Modul, installiertes Modul,
-Nachbarordner `..\sqmSQLTool`. Aeltere Versionen als 1.9.254.0 werden uebersprungen. Das Modul
+Nachbarordner `..\sqmSQLTool`. Aeltere Versionen als 1.9.257.0 werden uebersprungen. Das Modul
 wird erst beim Verbinden geladen, das Fenster erscheint daher sofort.
 
 ## 3. Aufbau der Oberflaeche
 
 Die Oberflaeche ist englisch (en-US). Dieses Handbuch nennt die Beschriftungen so, wie sie
 im Fenster stehen. Auch die Meldungen, die sqmSQLTool liefert und die im Protokoll erscheinen,
-sind ab sqmSQLTool 1.9.254.0 englisch.
+sind ab sqmSQLTool 1.9.257.0 englisch.
 
 ![sqmDagManager: Reiter Overview mit Mitglieds-AGs, Datenbanken und Seeding](sqmDagManager-uebersicht.png)
 
@@ -94,15 +94,30 @@ alle Datenbanken zu sehen.
 ![Reiter Setup](sqmDagManager-einrichten.png)
 
 Felder: Source AG (side A), Target AG (side B), Distributed AG name, `LISTENER_URL`-Host je
-Seite, Endpoint port, Seeding (Automatic oder Manual), Backup path fuer manuelles Seeding,
-optional das Service account.
+Seite, Endpoint port je Seite (side A und side B), Seeding (Automatic oder Manual), Backup path
+fuer manuelles Seeding, optional ein zusaetzliches Service account. Die beiden Ports werden aus
+dem jeweiligen Endpoint vorbelegt und duerfen verschieden sein (zum Beispiel 5023 und 5022).
 
 1. **Check prerequisites** ruft `Test-sqmDistributedAgMigrationPrerequisite` auf und zeigt
    jedes Ergebnis mit Status.
 2. **T-SQL preview** zeigt die Befehle fuer beide Seiten, wie sie
    `New-sqmDistributedAvailabilityGroup` ausfuehrt.
 3. **Create Distributed AG** legt die DAG auf dem globalen Primary an und tritt ihr auf der
-   Gegenseite bei.
+   Gegenseite bei. Vorher werden alle Replikate beider Seiten gelesen: Login und `GRANT CONNECT`
+   auf dem Endpoint werden fuer die Anmeldekonten aller Replikate der Gegenseite angelegt
+   (laufen die beiden Seiten unter verschiedenen Dienstkonten, ist das noetig), und
+   `CREATE ANY DATABASE` wird auf jedem Replikat der Ziel-AG gesetzt. Passt ein Port nicht zum
+   tatsaechlichen Endpoint, bricht die Aktion vor dem Anlegen ab.
+4. **Repair endpoint access and ports** repariert eine bestehende oder halb angelegte
+   Konstellation: fehlende CONNECT-Rechte, `CREATE ANY DATABASE` und, wenn die Distributed AG
+   schon existiert, den Port der `LISTENER_URL` jeder Seite (Aufruf von
+   `Repair-sqmDagEndpointAccess`). Mit Dry run wird nichts geaendert. Der Knoten einer DAG,
+   der nach dem Anlegen nicht verbindet, hat meist einen falschen Port in der `LISTENER_URL`
+   oder ein fehlendes CONNECT-Recht.
+
+Im Protokoll nennt der PreCheck zu jeder Warnung und jedem Blocker Meldung und Loesung.
+Rechte, die ueber eine Windows-Gruppe gelten, erkennt der PreCheck nicht und meldet sie als
+fehlend.
 
 Die Eingaben werden vorher geprueft (Namen, Port, FQDN, Pfad). Ungueltige Felder werden
 markiert, der Knopf bleibt gesperrt.

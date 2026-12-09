@@ -34,7 +34,7 @@
 	    Show-sqmDagManager -SideA SQLC1N1 -SideB SQLC2N1
 
 	.NOTES
-	    Part of sqmDagManager. Requires sqmSQLTool 1.9.254.0 or newer.
+	    Part of sqmDagManager. Requires sqmSQLTool 1.9.257.0 or newer.
 	#>
 	[CmdletBinding()]
 	param (

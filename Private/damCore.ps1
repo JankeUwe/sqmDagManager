@@ -6,7 +6,7 @@
 	- Eingabepruefung und T-SQL-Bausteine
 #>
 
-$script:damMinSqmVersion = [version]'1.9.254.0'   # 1.9.228.0: Failover korrekt (SET ROLE + FORCE_FAILOVER); 1.9.249.0: DAG-Health-Bericht funktioniert; 1.9.250.0: Commit-LSN-Pruefung vor dem Rollentausch; 1.9.251.0: DAG-Meldungen englisch; 1.9.254.0: PreCheck blockiert nicht mehr bei leerer Ziel-AG
+$script:damMinSqmVersion = [version]'1.9.257.0'   # 1.9.257.0: Ports/Dienstkonten je Seite, Repair-sqmDagEndpointAccess; 1.9.228.0: Failover korrekt (SET ROLE + FORCE_FAILOVER); 1.9.249.0: DAG-Health-Bericht funktioniert; 1.9.250.0: Commit-LSN-Pruefung vor dem Rollentausch; 1.9.251.0: DAG-Meldungen englisch; 1.9.254.0: PreCheck blockiert nicht mehr bei leerer Ziel-AG
 
 function Find-damSqmSQLTool
 {

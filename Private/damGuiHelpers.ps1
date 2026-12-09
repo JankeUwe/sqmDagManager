@@ -348,7 +348,7 @@ function Invoke-damModuleCheck
 {
 	Invoke-damAction -Name 'Module check' -Quiet -Code @'
 $m = Get-Module sqmSQLTool
-$need = 'New-sqmDistributedAvailabilityGroup','Add-sqmDatabaseToDistributedAg','Invoke-sqmDistributedFailover','Invoke-sqmListenerMigrationPrep','Move-sqmAlwaysOnListener','Complete-sqmListenerMigration','Test-sqmDistributedAgMigrationPrerequisite','Get-sqmDistributedAgHealth','Get-sqmDagStatus'
+$need = 'New-sqmDistributedAvailabilityGroup','Add-sqmDatabaseToDistributedAg','Invoke-sqmDistributedFailover','Invoke-sqmListenerMigrationPrep','Move-sqmAlwaysOnListener','Complete-sqmListenerMigration','Test-sqmDistributedAgMigrationPrerequisite','Get-sqmDistributedAgHealth','Get-sqmDagStatus','Repair-sqmDagEndpointAccess'
 [PSCustomObject]@{ Version = "$($m.Version)"; Missing = @($need | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) }) }
 '@ -OnDone {
 		param ($res)

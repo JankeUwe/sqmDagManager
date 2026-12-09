@@ -1,5 +1,14 @@
 # sqmDagManager - Changelog
 
+## [0.1.6.0] - 2026-12-09
+
+### Neu
+
+- Zwei Port-Felder (Seite A und Seite B) statt eines. Beide werden aus dem jeweiligen Endpoint vorbelegt, die Seiten duerfen verschiedene Ports haben.
+- Schaltflaeche "Repair endpoint access and ports": legt fehlende Logins und `GRANT CONNECT` auf allen Replikaten an, setzt `CREATE ANY DATABASE` auf der Ziel-AG und korrigiert bei einer bestehenden Distributed AG die Ports der `LISTENER_URL` (Dry run wird beachtet).
+- Das Protokoll des PreChecks nennt bei jeder Warnung und jedem Blocker Meldung und Loesung, nicht nur "Warn".
+- Benoetigt sqmSQLTool 1.9.257.0 oder neuer.
+
 ## [0.1.5.0] - 2026-12-08
 
 ### Geaendert

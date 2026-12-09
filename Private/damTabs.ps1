@@ -124,16 +124,20 @@ function New-damSetupTab
 	$p.Controls.Add((New-damLabel -Text 'Distributed AG name' -X 8 -Y $y -W 160)); $u.SetupDagName = New-damTextBox -X 170 -Y $y -W 280; $p.Controls.Add($u.SetupDagName); $y += 30
 	$p.Controls.Add((New-damLabel -Text 'LISTENER_URL Host A' -X 8 -Y $y -W 160)); $u.SetupFqdnA = New-damTextBox -X 170 -Y $y -W 280; $p.Controls.Add($u.SetupFqdnA); $y += 30
 	$p.Controls.Add((New-damLabel -Text 'LISTENER_URL Host B' -X 8 -Y $y -W 160)); $u.SetupFqdnB = New-damTextBox -X 170 -Y $y -W 280; $p.Controls.Add($u.SetupFqdnB); $y += 30
-	$p.Controls.Add((New-damLabel -Text 'Endpoint port' -X 8 -Y $y -W 160)); $u.SetupPort = New-damTextBox -X 170 -Y $y -W 80 -Text '5022'; $p.Controls.Add($u.SetupPort)
+	$p.Controls.Add((New-damLabel -Text 'Endpoint port side A' -X 8 -Y $y -W 160)); $u.SetupPort = New-damTextBox -X 170 -Y $y -W 80 -Text '5022'; $p.Controls.Add($u.SetupPort)
 	$p.Controls.Add((New-damLabel -Text 'Name' -X 262 -Y $y -W 40)); $u.SetupEndpoint = New-damTextBox -X 304 -Y $y -W 146 -Text 'Hadr_endpoint'; $p.Controls.Add($u.SetupEndpoint); $y += 30
+	$p.Controls.Add((New-damLabel -Text 'Endpoint port side B' -X 8 -Y $y -W 160)); $u.SetupPortB = New-damTextBox -X 170 -Y $y -W 80 -Text '5022'; $p.Controls.Add($u.SetupPortB); $y += 30
 	$p.Controls.Add((New-damLabel -Text 'Seeding' -X 8 -Y $y -W 160)); $u.SetupSeeding = New-damCombo -X 170 -Y $y -W 140 -Items @('Automatic', 'Manual'); $p.Controls.Add($u.SetupSeeding); $y += 30
 	$p.Controls.Add((New-damLabel -Text 'Backup path (manual)' -X 8 -Y $y -W 160)); $u.SetupBackup = New-damTextBox -X 170 -Y $y -W 280; $p.Controls.Add($u.SetupBackup); $y += 30
 	$p.Controls.Add((New-damLabel -Text 'Service account (optional)' -X 8 -Y $y -W 160)); $u.SetupSvc = New-damTextBox -X 170 -Y $y -W 280; $p.Controls.Add($u.SetupSvc); $y += 26
-	$y = Add-damHint $p -Text 'LISTENER_URL: for WSFC AGs the FQDN of the AG listener, otherwise of the primary node. The service account gets CONNECT on the endpoint of both sides (only needed with Windows endpoint authentication).' -X 8 -Y $y -W 450 -H 44
+	$y = Add-damHint $p -Text 'LISTENER_URL: for WSFC AGs the FQDN of the AG listener, otherwise of the primary node. The sides may use different endpoint ports. CONNECT on the endpoints is granted automatically for the service accounts of all replicas of the other side; the optional account is granted in addition.' -X 8 -Y $y -W 450 -H 44
 	$u.BtnPrereq = Add-damActionButton (New-damButton -Text 'Check prerequisites' -X 8 -Y $y -W 170)
 	$btnPreview = New-damButton -Text 'T-SQL preview' -X 186 -Y $y -W 120
 	$u.BtnCreate = Add-damActionButton (New-damButton -Text 'Create Distributed AG' -X 314 -Y $y -W 150 -Danger)
 	$p.Controls.Add($u.BtnPrereq); $p.Controls.Add($btnPreview); $p.Controls.Add($u.BtnCreate)
+	$y += 36
+	$u.BtnRepair = Add-damActionButton (New-damButton -Text 'Repair endpoint access and ports' -X 8 -Y $y -W 456)
+	$p.Controls.Add($u.BtnRepair)
 
 	$right = New-Object System.Windows.Forms.TableLayoutPanel
 	$right.Dock = 'Fill'; $right.ColumnCount = 1; $right.RowCount = 4
@@ -155,6 +159,7 @@ function New-damSetupTab
 	$btnPreview.Add_Click({ Show-damSetupPreview })
 	$u.BtnPrereq.Add_Click({ Invoke-damPrerequisite })
 	$u.BtnCreate.Add_Click({ Invoke-damCreateDag })
+	$u.BtnRepair.Add_Click({ Invoke-damRepairEndpoint })
 }
 
 function Get-damAgItems
@@ -194,6 +199,7 @@ function Update-damSetupTab
 	Set-damComboItems $u.SetupSrcAg $srcItems
 	Set-damComboItems $u.SetupTgtAg (Get-damAgItems $u.Status.B)
 	if ($u.Status.A -and $u.Status.A.EndpointPort) { $u.SetupPort.Text = [string]$u.Status.A.EndpointPort; $u.SetupEndpoint.Text = [string]$u.Status.A.EndpointName }
+	if ($u.Status.B -and $u.Status.B.EndpointPort) { $u.SetupPortB.Text = [string]$u.Status.B.EndpointPort }
 	Update-damSetupDefaults
 }
 
@@ -241,13 +247,13 @@ function Get-damSetupInput
 		SrcInstance = $u.SideA.Text.Trim(); TgtInstance = $u.SideB.Text.Trim()
 		SrcAg = Get-damAgFromItem $u.SetupSrcAg.SelectedItem; TgtAg = Get-damAgFromItem $u.SetupTgtAg.SelectedItem
 		Dag = $u.SetupDagName.Text.Trim(); FqdnA = $u.SetupFqdnA.Text.Trim(); FqdnB = $u.SetupFqdnB.Text.Trim()
-		Port = $u.SetupPort.Text.Trim(); Endpoint = $u.SetupEndpoint.Text.Trim(); Seeding = [string]$u.SetupSeeding.SelectedItem
+		Port = $u.SetupPort.Text.Trim(); PortB = $u.SetupPortB.Text.Trim(); Endpoint = $u.SetupEndpoint.Text.Trim(); Seeding = [string]$u.SetupSeeding.SelectedItem
 		Backup = $u.SetupBackup.Text.Trim(); Svc = $u.SetupSvc.Text.Trim()
 	}
 	$checks = @(
 		@('Instance', $v.SrcInstance, 'Side A'), @('Instance', $v.TgtInstance, 'Side B'),
 		@('AgName', $v.SrcAg, 'Source AG'), @('AgName', $v.TgtAg, 'Target AG'), @('AgName', $v.Dag, 'Distributed AG name'),
-		@('Fqdn', $v.FqdnA, 'LISTENER_URL Host A'), @('Fqdn', $v.FqdnB, 'LISTENER_URL Host B'), @('Port', $v.Port, 'Endpoint port')
+		@('Fqdn', $v.FqdnA, 'LISTENER_URL Host A'), @('Fqdn', $v.FqdnB, 'LISTENER_URL Host B'), @('Port', $v.Port, 'Endpoint port side A'), @('Port', $v.PortB, 'Endpoint port side B')
 	)
 	if ($v.Seeding -eq 'Manual') { $checks += , @('Path', $v.Backup, 'Backup path') }
 	foreach ($c in $checks)
@@ -266,7 +272,7 @@ function Show-damSetupPreview
 	if (-not $v) { return }
 	$seed = $v.Seeding.ToUpperInvariant()
 	$members = "    $(ConvertTo-damSqlString $v.SrcAg) WITH (LISTENER_URL = $(ConvertTo-damSqlString "TCP://$($v.FqdnA):$($v.Port)"), AVAILABILITY_MODE = ASYNCHRONOUS_COMMIT, FAILOVER_MODE = MANUAL, SEEDING_MODE = $seed),`r`n" +
-	"    $(ConvertTo-damSqlString $v.TgtAg) WITH (LISTENER_URL = $(ConvertTo-damSqlString "TCP://$($v.FqdnB):$($v.Port)"), AVAILABILITY_MODE = ASYNCHRONOUS_COMMIT, FAILOVER_MODE = MANUAL, SEEDING_MODE = $seed)"
+	"    $(ConvertTo-damSqlString $v.TgtAg) WITH (LISTENER_URL = $(ConvertTo-damSqlString "TCP://$($v.FqdnB):$($v.PortB)"), AVAILABILITY_MODE = ASYNCHRONOUS_COMMIT, FAILOVER_MODE = MANUAL, SEEDING_MODE = $seed)"
 	$a = "CREATE AVAILABILITY GROUP $(ConvertTo-damSqlName $v.Dag)`r`nWITH (DISTRIBUTED)`r`nAVAILABILITY GROUP ON`r`n$members;"
 	$b = "ALTER AVAILABILITY GROUP $(ConvertTo-damSqlName $v.Dag) JOIN`r`nAVAILABILITY GROUP ON`r`n$members;"
 	if ($seed -eq 'AUTOMATIC') { $b = "ALTER AVAILABILITY GROUP $(ConvertTo-damSqlName $v.TgtAg) GRANT CREATE ANY DATABASE;`r`n" + $b }
@@ -285,7 +291,7 @@ function Invoke-damPrerequisite
 	if (-not $v) { return }
 	$p = @{
 		SourceInstance = $v.SrcInstance; SourceAgName = $v.SrcAg; TargetInstance = $v.TgtInstance; TargetAgName = $v.TgtAg
-		DistributedAgName = $v.Dag; SourceFqdn = $v.FqdnA; TargetFqdn = $v.FqdnB; EndpointPort = [int]$v.Port; SeedingMode = $v.Seeding
+		DistributedAgName = $v.Dag; SourceFqdn = $v.FqdnA; TargetFqdn = $v.FqdnB; EndpointPort = [int]$v.Port; SourceEndpointPort = [int]$v.Port; TargetEndpointPort = [int]$v.PortB; SeedingMode = $v.Seeding
 	}
 	if ($v.Backup) { $p['BackupPath'] = $v.Backup }
 	$cred = Get-damCredential
@@ -300,8 +306,48 @@ function Invoke-damPrerequisite
 			param ($r)
 			switch ($r[0]) { 'Pass' { $script:damColors.Ok } 'Warn' { $script:damColors.Warning } 'Fail' { $script:damColors.Critical } default { $null } }
 		}
+		foreach ($ck in @($o.Checks | Where-Object { $_.Status -ne 'Pass' }))
+		{
+			$tag = if ($ck.Status -eq 'Fail') { 'BLOCKER' } else { 'WARNING' }
+			Write-damLog "$tag $($ck.NameEn): $($ck.MessageEn)" $(if ($ck.Status -eq 'Fail') { 'Error' } else { 'Warning' })
+			if ($ck.RemedyEn) { Write-damLog "    Fix: $($ck.RemedyEn)" 'Info' }
+		}
 		$msg = "Prerequisites: $($o.Passed) passed, $(@($o.Warnings).Count) warnings, $(@($o.Blockers).Count) blockers."
 		Write-damLog $msg $(if ($o.CanProceed) { 'Ok' } else { 'Error' })
+	} | Out-Null
+}
+
+function Invoke-damRepairEndpoint
+{
+	$u = $script:damUi
+	$v = Get-damSetupInput
+	if (-not $v) { return }
+	$existing = @($u.Status.A.DistributedAgs | Where-Object { $_.DagName -eq $v.Dag }).Count -gt 0
+	$text = "Repair the endpoint connection between [$($v.SrcInstance)] / AG $($v.SrcAg) and [$($v.TgtInstance)] / AG $($v.TgtAg):`r`n`r`n" +
+	"  - Login and GRANT CONNECT on the endpoint of every replica for the service accounts of all replicas of the other side (missing ones only)`r`n" +
+	"  - GRANT CREATE ANY DATABASE on every replica of the target AG (automatic seeding)`r`n" +
+	"$(if ($existing) { "  - LISTENER_URL ports of Distributed AG [$($v.Dag)] set to the actual endpoint port of each side`r`n" } else { "  - Distributed AG [$($v.Dag)] does not exist yet: LISTENER_URL is not touched`r`n" })" +
+	"$(if ($u.DryRun.Checked) { "`r`nDRY RUN: nothing is changed." })"
+	if (-not (Confirm-damAction -Title 'Repair endpoint access' -Text $text -OkText 'Repair')) { return }
+	$p = @{ SourceInstance = $v.SrcInstance; SourceAgName = $v.SrcAg; TargetInstance = $v.TgtInstance; TargetAgName = $v.TgtAg; EnableException = $true }
+	if ($existing) { $p['DistributedAgName'] = $v.Dag }
+	if ($v.Svc) { $p['AdditionalAccount'] = @($v.Svc) }
+	if ($v.Seeding -eq 'Manual') { $p['SkipCreateAnyDatabase'] = $true }
+	$cred = Get-damCredential
+	if ($cred) { $p['SqlCredential'] = $cred }
+	$p += Get-damWhatIfSplat
+	Invoke-damAction -Name 'Repair endpoint access' -Exclusive -Code 'param($p) Repair-sqmDagEndpointAccess @p' -Arguments @{ p = $p } -OnDone {
+		param ($res)
+		if (-not $res.Failed)
+		{
+			$o = $res.Output | Select-Object -Last 1
+			foreach ($st in @($o.Steps | Where-Object { $_.Status -ne 'Present' }))
+			{
+				Write-damLog "$($st.Status)  $($st.Action)  $($st.Node)  $($st.Account)  $($st.Detail)" $(if ($st.Status -eq 'FAILED') { 'Warning' } else { 'Info' })
+			}
+			Write-damLog "Repair: status $($o.Status), source port $($o.SourcePort), target port $($o.TargetPort), $($o.Failed) failed step(s)." $(if ($o.Failed -gt 0) { 'Warning' } else { 'Ok' })
+		}
+		[void](Complete-damResult $res 'Repairing the endpoint access')
 	} | Out-Null
 }
 
@@ -312,14 +358,14 @@ function Invoke-damCreateDag
 	if (-not $v) { return }
 	$text = "Create Distributed AG [$($v.Dag)]:`r`n`r`n" +
 	"  Source (global primary): $($v.SrcInstance) / AG $($v.SrcAg)  ->  TCP://$($v.FqdnA):$($v.Port)`r`n" +
-	"  Target (forwarder):       $($v.TgtInstance) / AG $($v.TgtAg)  ->  TCP://$($v.FqdnB):$($v.Port)`r`n" +
+	"  Target (forwarder):       $($v.TgtInstance) / AG $($v.TgtAg)  ->  TCP://$($v.FqdnB):$($v.PortB)`r`n" +
 	"  Seeding: $($v.Seeding), mode ASYNCHRONOUS_COMMIT`r`n`r`n" +
 	"With automatic seeding, all databases of the source AG start to transfer over the network right away. " +
 	"Consider database size and network load.$(if ($u.DryRun.Checked) { "`r`n`r`nDRY RUN: nothing is changed." })"
 	if (-not (Confirm-damAction -Title 'Create Distributed AG' -Text $text -OkText 'Create')) { return }
 	$p = @{
 		PrimaryInstance = $v.SrcInstance; PrimaryAgName = $v.SrcAg; SecondaryInstance = $v.TgtInstance; SecondaryAgName = $v.TgtAg
-		PrimaryFqdn = $v.FqdnA; SecondaryFqdn = $v.FqdnB; DistributedAgName = $v.Dag; EndpointPort = [int]$v.Port
+		PrimaryFqdn = $v.FqdnA; SecondaryFqdn = $v.FqdnB; DistributedAgName = $v.Dag; PrimaryEndpointPort = [int]$v.Port; SecondaryEndpointPort = [int]$v.PortB
 		SeedingMode = $v.Seeding; EndpointName = $v.Endpoint; EnableException = $true
 	}
 	if ($v.Svc) { $p['ServiceAccount'] = $v.Svc }

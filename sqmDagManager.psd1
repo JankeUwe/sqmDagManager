@@ -8,7 +8,7 @@
 
 @{
 	RootModule			   = 'sqmDagManager.psm1'
-	ModuleVersion		   = '0.1.5.0'
+	ModuleVersion		   = '0.1.6.0'
 	GUID				   = '4f0c7d3e-9b61-4a8e-a5d2-2e7c1b9f6a34'
 	Author				   = 'Uwe Janke'
 	CompanyName		       = 'dtcSoftware'
